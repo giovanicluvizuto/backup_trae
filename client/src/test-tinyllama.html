@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste TinyLlama</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #1a1a1a;
+            color: #fff;
+        }
+        .container {
+            background: #2a2a2a;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        button:disabled {
+            background: #666;
+            cursor: not-allowed;
+        }
+        .log {
+            background: #000;
+            padding: 10px;
+            border-radius: 5px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        .status.loading {
+            background: #ff9800;
+        }
+        .status.success {
+            background: #4CAF50;
+        }
+        .status.error {
+            background: #f44336;
+        }
+    </style>
+</head>
+<body>
+    <h1>🤖 Teste TinyLlama 1.1B</h1>
+    
+    <div class="container">
+        <h2>Status do Modelo</h2>
+        <div id="status" class="status">Aguardando inicialização...</div>
+        
+        <button id="initBtn" onclick="initializeTinyLlama()">Inicializar TinyLlama</button>
+        <button id="testBtn" onclick="testGeneration()" disabled>Testar Geração</button>
+        <button id="clearBtn" onclick="clearLogs()">Limpar Logs</button>
+    </div>
+    
+    <div class="container">
+        <h2>Logs</h2>
+        <div id="logs" class="log">Aguardando ações...\n</div>
+    </div>
+
+    <script type="module">
+        import { TinyLlamaClient } from '@/lib/tinyllama-client';
+        
+        let tinyLlama = null;
+        
+        function log(message) {
+            const logs = document.getElementById('logs');
+            const timestamp = new Date().toLocaleTimeString();
+            logs.textContent += `[${timestamp}] ${message}\n`;
+            logs.scrollTop = logs.scrollHeight;
+        }
+        
+        function updateStatus(message, type = 'loading') {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = `status ${type}`;
+        }
+        
+        window.initializeTinyLlama = async function() {
+            const initBtn = document.getElementById('initBtn');
+            const testBtn = document.getElementById('testBtn');
+            
+            try {
+                initBtn.disabled = true;
+                updateStatus('Inicializando TinyLlama...', 'loading');
+                log('🚀 Iniciando inicialização do TinyLlama 1.1B');
+                
+                const config = {
+                    modelName: 'Xenova/TinyLlama-1.1B-Chat-v1.0',
+                    maxTokens: 100,
+                    temperature: 0.7,
+                    device: 'cpu',
+                    dtype: 'q8',
+                    jesusPersona: 'Jesus Cristo compassivo e amoroso'
+                };
+                
+                log('📋 Configuração: ' + JSON.stringify(config, null, 2));
+                
+                tinyLlama = new TinyLlamaClient(config);
+                log('✅ Cliente TinyLlama criado');
+                
+                const startTime = Date.now();
+                await tinyLlama.initialize();
+                const loadTime = Date.now() - startTime;
+                
+                log(`🎉 TinyLlama inicializado com sucesso em ${loadTime}ms`);
+                updateStatus(`Modelo carregado (${loadTime}ms)`, 'success');
+                
+                testBtn.disabled = false;
+                
+            } catch (error) {
+                log(`❌ Erro na inicialização: ${error.message}`);
+                console.error('Erro completo:', error);
+                updateStatus('Erro na inicialização', 'error');
+                initBtn.disabled = false;
+            }
+        };
+        
+        window.testGeneration = async function() {
+            if (!tinyLlama) {
+                log('❌ TinyLlama não inicializado');
+                return;
+            }
+            
+            const testBtn = document.getElementById('testBtn');
+            
+            try {
+                testBtn.disabled = true;
+                log('🧪 Testando geração de resposta...');
+                
+                const userInput = 'Olá Jesus, como você está?';
+                log(`👤 Pergunta: ${userInput}`);
+                
+                const startTime = Date.now();
+                const response = await tinyLlama.generateResponse(userInput);
+                const responseTime = Date.now() - startTime;
+                
+                log(`🤖 Resposta: ${response.content}`);
+                log(`📊 Tokens gerados: ${response.tokensGenerated}`);
+                log(`⏱️ Tempo de resposta: ${responseTime}ms`);
+                log(`📈 Stats: ${JSON.stringify(tinyLlama.getStats(), null, 2)}`);
+                
+            } catch (error) {
+                log(`❌ Erro na geração: ${error.message}`);
+                console.error('Erro completo:', error);
+            } finally {
+                testBtn.disabled = false;
+            }
+        };
+        
+        window.clearLogs = function() {
+            document.getElementById('logs').textContent = 'Logs limpos...\n';
+        };
+        
+        // Log inicial
+        log('🔧 Página de teste carregada');
+        log('💡 Clique em "Inicializar TinyLlama" para começar');
+    </script>
+</body>
+</html>

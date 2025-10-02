@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste de Áudio - Debug Jesus IA</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        button:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+        }
+        .log {
+            background: #f0f0f0;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .error {
+            color: red;
+        }
+        .success {
+            color: green;
+        }
+        .info {
+            color: blue;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔊 Teste de Áudio - Debug Jesus IA</h1>
+        
+        <div>
+            <h3>Testes Básicos:</h3>
+            <button onclick="testBasicSpeech()">1. Teste Básico de Fala</button>
+            <button onclick="testVoices()">2. Listar Vozes Disponíveis</button>
+            <button onclick="testPermissions()">3. Verificar Permissões</button>
+            <button onclick="testVolume()">4. Teste de Volume</button>
+        </div>
+
+        <div>
+            <h3>Testes Avançados:</h3>
+            <button onclick="testJesusMessage()">5. Teste Mensagem do Jesus</button>
+            <button onclick="testChunking()">6. Teste com Chunking</button>
+            <button onclick="clearLogs()">Limpar Logs</button>
+        </div>
+
+        <div id="logs" class="log"></div>
+    </div>
+
+    <script>
+        function log(message, type = 'info') {
+            const logs = document.getElementById('logs');
+            const timestamp = new Date().toLocaleTimeString();
+            const className = type === 'error' ? 'error' : type === 'success' ? 'success' : 'info';
+            logs.innerHTML += `<span class="${className}">[${timestamp}] ${message}</span>\n`;
+            logs.scrollTop = logs.scrollHeight;
+            console.log(`[${timestamp}] ${message}`);
+        }
+
+        function clearLogs() {
+            document.getElementById('logs').innerHTML = '';
+        }
+
+        // 1. Teste Básico de Fala
+        function testBasicSpeech() {
+            log('🔊 Iniciando teste básico de fala...');
+            
+            if (!window.speechSynthesis) {
+                log('❌ SpeechSynthesis não disponível neste navegador!', 'error');
+                return;
+            }
+
+            const utterance = new SpeechSynthesisUtterance('Olá, este é um teste de áudio.');
+            utterance.lang = 'pt-BR';
+            utterance.rate = 0.9;
+            utterance.pitch = 1.0;
+            utterance.volume = 1.0;
+
+            utterance.onstart = () => log('✅ Áudio iniciado!', 'success');
+            utterance.onend = () => log('✅ Áudio finalizado!', 'success');
+            utterance.onerror = (e) => log(`❌ Erro no áudio: ${e.error}`, 'error');
+
+            speechSynthesis.speak(utterance);
+            log('📤 Comando de fala enviado...');
+        }
+
+        // 2. Listar Vozes Disponíveis
+        function testVoices() {
+            log('🎤 Verificando vozes disponíveis...');
+            
+            const voices = speechSynthesis.getVoices();
+            log(`📊 Total de vozes encontradas: ${voices.length}`);
+            
+            if (voices.length === 0) {
+                log('⚠️ Nenhuma voz encontrada. Aguardando carregamento...', 'error');
+                speechSynthesis.onvoiceschanged = () => {
+                    const newVoices = speechSynthesis.getVoices();
+                    log(`📊 Vozes carregadas: ${newVoices.length}`);
+                    listVoices(newVoices);
+                };
+            } else {
+                listVoices(voices);
+            }
+        }
+
+        function listVoices(voices) {
+            const ptVoices = voices.filter(v => v.lang.startsWith('pt'));
+            log(`🇧🇷 Vozes em português: ${ptVoices.length}`);
+            
+            ptVoices.forEach((voice, index) => {
+                log(`  ${index + 1}. ${voice.name} (${voice.lang}) - ${voice.localService ? 'Local' : 'Online'}`);
+            });
+
+            if (ptVoices.length === 0) {
+                log('⚠️ Nenhuma voz em português encontrada!', 'error');
+                log('📋 Todas as vozes disponíveis:');
+                voices.slice(0, 5).forEach((voice, index) => {
+                    log(`  ${index + 1}. ${voice.name} (${voice.lang})`);
+                });
+            }
+        }
+
+        // 3. Verificar Permissões
+        function testPermissions() {
+            log('🔐 Verificando permissões...');
+            
+            // Verificar se há restrições de autoplay
+            log(`🔊 Volume do speechSynthesis: ${speechSynthesis.speaking ? 'Falando' : 'Silencioso'}`);
+            log(`📱 User Agent: ${navigator.userAgent}`);
+            log(`🌐 Protocolo: ${window.location.protocol}`);
+            
+            // Teste de interação do usuário
+            log('👆 Este teste requer interação do usuário (clique no botão)');
+            
+            // Verificar se o contexto de áudio está suspenso
+            if (window.AudioContext || window.webkitAudioContext) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                const audioContext = new AudioContext();
+                log(`🎵 Estado do AudioContext: ${audioContext.state}`);
+                
+                if (audioContext.state === 'suspended') {
+                    log('⚠️ AudioContext suspenso - pode afetar o áudio', 'error');
+                    audioContext.resume().then(() => {
+                        log('✅ AudioContext reativado!', 'success');
+                    }).catch(e => {
+                        log(`❌ Erro ao reativar AudioContext: ${e}`, 'error');
+                    });
+                }
+            }
+        }
+
+        // 4. Teste de Volume
+        function testVolume() {
+            log('🔊 Testando diferentes volumes...');
+            
+            const volumes = [0.3, 0.6, 1.0];
+            let currentTest = 0;
+            
+            function testNextVolume() {
+                if (currentTest >= volumes.length) {
+                    log('✅ Teste de volume concluído!', 'success');
+                    return;
+                }
+                
+                const volume = volumes[currentTest];
+                log(`🔊 Testando volume ${volume}...`);
+                
+                const utterance = new SpeechSynthesisUtterance(`Volume ${Math.round(volume * 100)} por cento`);
+                utterance.lang = 'pt-BR';
+                utterance.volume = volume;
+                utterance.rate = 1.0;
+                
+                utterance.onend = () => {
+                    currentTest++;
+                    setTimeout(testNextVolume, 500);
+                };
+                
+                utterance.onerror = (e) => {
+                    log(`❌ Erro no volume ${volume}: ${e.error}`, 'error');
+                    currentTest++;
+                    setTimeout(testNextVolume, 500);
+                };
+                
+                speechSynthesis.speak(utterance);
+            }
+            
+            testNextVolume();
+        }
+
+        // 5. Teste Mensagem do Jesus
+        function testJesusMessage() {
+            log('✝️ Testando mensagem do Jesus...');
+            
+            const message = "A paz esteja contigo, meu filho. Como posso abençoar seu coração hoje?";
+            
+            const utterance = new SpeechSynthesisUtterance(message);
+            utterance.lang = 'pt-BR';
+            utterance.rate = 0.9;
+            utterance.pitch = 1.0;
+            utterance.volume = 1.0;
+            
+            // Tentar usar uma voz masculina
+            const voices = speechSynthesis.getVoices();
+            const maleVoice = voices.find(v => 
+                v.lang.startsWith('pt') && 
+                (v.name.toLowerCase().includes('male') || v.name.toLowerCase().includes('masculin'))
+            );
+            
+            if (maleVoice) {
+                utterance.voice = maleVoice;
+                log(`🎤 Usando voz: ${maleVoice.name}`);
+            } else {
+                log('⚠️ Nenhuma voz masculina encontrada, usando padrão');
+            }
+            
+            utterance.onstart = () => log('✅ Jesus começou a falar!', 'success');
+            utterance.onend = () => log('✅ Jesus terminou de falar!', 'success');
+            utterance.onerror = (e) => log(`❌ Erro na fala do Jesus: ${e.error}`, 'error');
+            
+            speechSynthesis.cancel(); // Limpar fila
+            speechSynthesis.speak(utterance);
+        }
+
+        // 6. Teste com Chunking
+        function testChunking() {
+            log('🧩 Testando sistema de chunking...');
+            
+            const longText = "A paz esteja contigo, meu filho. Como posso abençoar seu coração hoje? Estou aqui para ouvir suas preocupações e oferecer palavras de conforto e sabedoria.";
+            const chunks = [];
+            const maxChunkSize = 50;
+            
+            // Dividir em chunks
+            for (let i = 0; i < longText.length; i += maxChunkSize) {
+                chunks.push(longText.substring(i, i + maxChunkSize));
+            }
+            
+            log(`📊 Texto dividido em ${chunks.length} chunks`);
+            
+            let currentChunk = 0;
+            
+            function speakNextChunk() {
+                if (currentChunk >= chunks.length) {
+                    log('✅ Chunking concluído!', 'success');
+                    return;
+                }
+                
+                const chunk = chunks[currentChunk];
+                log(`🧩 Falando chunk ${currentChunk + 1}/${chunks.length}: "${chunk}"`);
+                
+                const utterance = new SpeechSynthesisUtterance(chunk);
+                utterance.lang = 'pt-BR';
+                utterance.rate = 0.9;
+                
+                utterance.onend = () => {
+                    currentChunk++;
+                    setTimeout(speakNextChunk, 200); // Pequena pausa entre chunks
+                };
+                
+                utterance.onerror = (e) => {
+                    log(`❌ Erro no chunk ${currentChunk + 1}: ${e.error}`, 'error');
+                    currentChunk++;
+                    setTimeout(speakNextChunk, 200);
+                };
+                
+                speechSynthesis.speak(utterance);
+            }
+            
+            speechSynthesis.cancel(); // Limpar fila
+            speakNextChunk();
+        }
+
+        // Inicialização
+        window.addEventListener('load', () => {
+            log('🚀 Página de teste carregada!', 'success');
+            log('👆 Clique nos botões para executar os testes');
+            
+            // Verificar suporte básico
+            if (!window.speechSynthesis) {
+                log('❌ SpeechSynthesis não suportado neste navegador!', 'error');
+            } else {
+                log('✅ SpeechSynthesis disponível!', 'success');
+            }
+        });
+    </script>
+</body>
+</html>

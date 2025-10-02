@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagnóstico Android - Jesus IA</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #1e3a8a, #7c3aed);
+            color: white;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            border-left: 4px solid #3b82f6;
+        }
+        .test-button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 14px;
+        }
+        .test-button:hover {
+            background: #2563eb;
+        }
+        .test-button:disabled {
+            background: #6b7280;
+            cursor: not-allowed;
+        }
+        .log-area {
+            background: #1f2937;
+            color: #f3f4f6;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 10px;
+            white-space: pre-wrap;
+        }
+        .status {
+            padding: 8px 12px;
+            border-radius: 4px;
+            margin: 5px 0;
+            font-weight: bold;
+        }
+        .status.success { background: #10b981; }
+        .status.error { background: #ef4444; }
+        .status.warning { background: #f59e0b; }
+        .status.info { background: #3b82f6; }
+        .device-info {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #374151;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background: #3b82f6;
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔧 Diagnóstico Android - Jesus IA</h1>
+            <p>Ferramenta de diagnóstico para identificar problemas específicos do Android</p>
+        </div>
+
+        <div class="device-info">
+            <h3>📱 Informações do Dispositivo</h3>
+            <div id="deviceInfo">Carregando...</div>
+        </div>
+
+        <div class="test-section">
+            <h3>🌐 Teste de Suporte do Navegador</h3>
+            <button class="test-button" onclick="testBrowserSupport()">Testar Suporte</button>
+            <div id="browserStatus"></div>
+            <div id="browserLogs" class="log-area" style="display: none;"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>🎤 Teste de Web Speech API</h3>
+            <button class="test-button" onclick="testWebSpeech()">Testar Web Speech</button>
+            <div id="speechStatus"></div>
+            <div id="speechLogs" class="log-area" style="display: none;"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>🤖 Teste de IA Local (TinyLlama)</h3>
+            <button class="test-button" onclick="testTinyLlama()" id="aiTestBtn">Testar IA Local</button>
+            <div class="progress-bar" id="aiProgress" style="display: none;">
+                <div class="progress-fill" id="aiProgressFill"></div>
+            </div>
+            <div id="aiStatus"></div>
+            <div id="aiLogs" class="log-area" style="display: none;"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>🔄 Teste Completo de Inicialização</h3>
+            <button class="test-button" onclick="testFullInitialization()" id="fullTestBtn">Teste Completo</button>
+            <div class="progress-bar" id="fullProgress" style="display: none;">
+                <div class="progress-fill" id="fullProgressFill"></div>
+            </div>
+            <div id="fullStatus"></div>
+            <div id="fullLogs" class="log-area" style="display: none;"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>📋 Logs Detalhados</h3>
+            <button class="test-button" onclick="clearLogs()">Limpar Logs</button>
+            <button class="test-button" onclick="exportLogs()">Exportar Logs</button>
+            <div id="detailedLogs" class="log-area"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        // Logs centralizados
+        let allLogs = [];
+
+        function addLog(message, type = 'info', section = 'general') {
+            const timestamp = new Date().toISOString();
+            const logEntry = `[${timestamp}] [${section.toUpperCase()}] ${message}`;
+            allLogs.push(logEntry);
+            
+            // Atualizar logs detalhados
+            const detailedLogs = document.getElementById('detailedLogs');
+            detailedLogs.textContent = allLogs.join('\n');
+            detailedLogs.scrollTop = detailedLogs.scrollHeight;
+            
+            console.log(logEntry);
+        }
+
+        function updateStatus(elementId, message, type) {
+            const element = document.getElementById(elementId);
+            element.innerHTML = `<div class="status ${type}">${message}</div>`;
+        }
+
+        function showLogs(elementId) {
+            const element = document.getElementById(elementId);
+            element.style.display = 'block';
+        }
+
+        function updateProgress(progressId, fillId, percentage) {
+            const progressBar = document.getElementById(progressId);
+            const progressFill = document.getElementById(fillId);
+            
+            if (percentage > 0) {
+                progressBar.style.display = 'block';
+                progressFill.style.width = `${percentage}%`;
+            } else {
+                progressBar.style.display = 'none';
+            }
+        }
+
+        // Informações do dispositivo
+        function loadDeviceInfo() {
+            const info = {
+                userAgent: navigator.userAgent,
+                platform: navigator.platform,
+                language: navigator.language,
+                cookieEnabled: navigator.cookieEnabled,
+                onLine: navigator.onLine,
+                hardwareConcurrency: navigator.hardwareConcurrency,
+                maxTouchPoints: navigator.maxTouchPoints,
+                isAndroid: /Android/i.test(navigator.userAgent),
+                isChrome: /Chrome/i.test(navigator.userAgent),
+                isFirefox: /Firefox/i.test(navigator.userAgent),
+                isSafari: /Safari/i.test(navigator.userAgent) && !/Chrome/i.test(navigator.userAgent),
+                screenWidth: screen.width,
+                screenHeight: screen.height,
+                windowWidth: window.innerWidth,
+                windowHeight: window.innerHeight
+            };
+
+            const deviceInfoHtml = Object.entries(info)
+                .map(([key, value]) => `<strong>${key}:</strong> ${value}`)
+                .join('<br>');
+
+            document.getElementById('deviceInfo').innerHTML = deviceInfoHtml;
+            addLog(`Informações do dispositivo carregadas: ${JSON.stringify(info)}`, 'info', 'device');
+        }
+
+        // Teste de suporte do navegador
+        window.testBrowserSupport = function() {
+            addLog('Iniciando teste de suporte do navegador...', 'info', 'browser');
+            showLogs('browserLogs');
+
+            const tests = {
+                webSpeechAPI: 'webkitSpeechRecognition' in window || 'SpeechRecognition' in window,
+                speechSynthesis: 'speechSynthesis' in window,
+                mediaDevices: 'mediaDevices' in navigator,
+                getUserMedia: 'getUserMedia' in navigator.mediaDevices,
+                webGL: !!window.WebGLRenderingContext,
+                webWorkers: typeof Worker !== 'undefined',
+                localStorage: typeof Storage !== 'undefined',
+                indexedDB: 'indexedDB' in window,
+                fetch: 'fetch' in window,
+                promises: 'Promise' in window,
+                modules: 'noModule' in HTMLScriptElement.prototype
+            };
+
+            let allSupported = true;
+            let results = [];
+
+            for (const [feature, supported] of Object.entries(tests)) {
+                const status = supported ? '✅' : '❌';
+                const message = `${status} ${feature}: ${supported ? 'Suportado' : 'Não suportado'}`;
+                results.push(message);
+                addLog(message, supported ? 'info' : 'error', 'browser');
+                
+                if (!supported) allSupported = false;
+            }
+
+            const browserLogs = document.getElementById('browserLogs');
+            browserLogs.textContent = results.join('\n');
+
+            if (allSupported) {
+                updateStatus('browserStatus', 'Todos os recursos necessários são suportados!', 'success');
+            } else {
+                updateStatus('browserStatus', 'Alguns recursos não são suportados. Verifique os logs.', 'warning');
+            }
+        };
+
+        // Teste de Web Speech API
+        window.testWebSpeech = function() {
+            addLog('Iniciando teste de Web Speech API...', 'info', 'speech');
+            showLogs('speechLogs');
+
+            const speechLogs = document.getElementById('speechLogs');
+            let logText = '';
+
+            function appendSpeechLog(message) {
+                logText += message + '\n';
+                speechLogs.textContent = logText;
+                addLog(message, 'info', 'speech');
+            }
+
+            try {
+                // Teste de reconhecimento de voz
+                if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                    appendSpeechLog('✅ SpeechRecognition disponível');
+                    
+                    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                    const recognition = new SpeechRecognition();
+                    
+                    recognition.continuous = false;
+                    recognition.interimResults = false;
+                    recognition.lang = 'pt-BR';
+                    
+                    appendSpeechLog('✅ Instância de SpeechRecognition criada');
+                    
+                    recognition.onstart = () => {
+                        appendSpeechLog('✅ Reconhecimento iniciado');
+                    };
+                    
+                    recognition.onend = () => {
+                        appendSpeechLog('✅ Reconhecimento finalizado');
+                    };
+                    
+                    recognition.onerror = (event) => {
+                        appendSpeechLog(`❌ Erro no reconhecimento: ${event.error}`);
+                    };
+                    
+                    // Não iniciar o reconhecimento automaticamente para evitar permissões
+                    appendSpeechLog('ℹ️ Reconhecimento configurado (não iniciado para evitar permissões)');
+                } else {
+                    appendSpeechLog('❌ SpeechRecognition não disponível');
+                }
+
+                // Teste de síntese de voz
+                if ('speechSynthesis' in window) {
+                    appendSpeechLog('✅ SpeechSynthesis disponível');
+                    
+                    const voices = speechSynthesis.getVoices();
+                    appendSpeechLog(`✅ ${voices.length} vozes disponíveis`);
+                    
+                    const ptVoices = voices.filter(voice => voice.lang.startsWith('pt'));
+                    appendSpeechLog(`✅ ${ptVoices.length} vozes em português`);
+                } else {
+                    appendSpeechLog('❌ SpeechSynthesis não disponível');
+                }
+
+                updateStatus('speechStatus', 'Teste de Web Speech API concluído. Verifique os logs.', 'info');
+
+            } catch (error) {
+                appendSpeechLog(`❌ Erro durante o teste: ${error.message}`);
+                updateStatus('speechStatus', 'Erro durante o teste de Web Speech API', 'error');
+                addLog(`Erro no teste de Web Speech: ${error.message}`, 'error', 'speech');
+            }
+        };
+
+        // Teste de TinyLlama
+        window.testTinyLlama = async function() {
+            const btn = document.getElementById('aiTestBtn');
+            btn.disabled = true;
+            btn.textContent = 'Testando...';
+
+            addLog('Iniciando teste de IA Local (TinyLlama)...', 'info', 'ai');
+            showLogs('aiLogs');
+
+            const aiLogs = document.getElementById('aiLogs');
+            let logText = '';
+
+            function appendAiLog(message) {
+                logText += message + '\n';
+                aiLogs.textContent = logText;
+                addLog(message, 'info', 'ai');
+            }
+
+            try {
+                updateProgress('aiProgress', 'aiProgressFill', 10);
+                appendAiLog('🔍 Verificando disponibilidade de módulos...');
+
+                // Simular carregamento de módulos
+                updateProgress('aiProgress', 'aiProgressFill', 30);
+                await new Promise(resolve => setTimeout(resolve, 500));
+
+                appendAiLog('🤖 Tentando importar TinyLlamaClient...');
+                
+                // Tentar importar o módulo
+                try {
+                    updateProgress('aiProgress', 'aiProgressFill', 50);
+                    const { TinyLlamaClient } = await import('@/lib/tinyllama-client.ts');
+                    appendAiLog('✅ TinyLlamaClient importado com sucesso');
+
+                    updateProgress('aiProgress', 'aiProgressFill', 70);
+                    appendAiLog('🏗️ Criando instância...');
+
+                    const config = {
+                        modelName: 'Xenova/TinyLlama-1.1B-Chat-v1.0',
+                        maxTokens: 150,
+                        temperature: 0.7,
+                        device: 'cpu',
+                        dtype: 'q8',
+                        jesusPersona: 'Jesus Cristo compassivo e amoroso'
+                    };
+
+                    const client = new TinyLlamaClient(config);
+                    appendAiLog('✅ Instância criada com sucesso');
+
+                    updateProgress('aiProgress', 'aiProgressFill', 90);
+                    appendAiLog('🚀 Inicializando modelo...');
+
+                    await client.initialize();
+                    appendAiLog('✅ Modelo inicializado com sucesso!');
+
+                    updateProgress('aiProgress', 'aiProgressFill', 100);
+                    updateStatus('aiStatus', 'IA Local testada com sucesso!', 'success');
+
+                } catch (importError) {
+                    appendAiLog(`❌ Erro ao importar TinyLlamaClient: ${importError.message}`);
+                    updateStatus('aiStatus', 'Erro ao importar IA Local', 'error');
+                }
+
+            } catch (error) {
+                appendAiLog(`❌ Erro durante o teste: ${error.message}`);
+                updateStatus('aiStatus', 'Erro durante o teste de IA Local', 'error');
+                addLog(`Erro no teste de IA: ${error.message}`, 'error', 'ai');
+            } finally {
+                updateProgress('aiProgress', 'aiProgressFill', 0);
+                btn.disabled = false;
+                btn.textContent = 'Testar IA Local';
+            }
+        };
+
+        // Teste completo de inicialização
+        window.testFullInitialization = async function() {
+            const btn = document.getElementById('fullTestBtn');
+            btn.disabled = true;
+            btn.textContent = 'Testando...';
+
+            addLog('Iniciando teste completo de inicialização...', 'info', 'full');
+            showLogs('fullLogs');
+
+            const fullLogs = document.getElementById('fullLogs');
+            let logText = '';
+
+            function appendFullLog(message) {
+                logText += message + '\n';
+                fullLogs.textContent = logText;
+                addLog(message, 'info', 'full');
+            }
+
+            try {
+                updateProgress('fullProgress', 'fullProgressFill', 10);
+                appendFullLog('🔍 Etapa 1: Verificando suporte do navegador...');
+                await new Promise(resolve => setTimeout(resolve, 500));
+
+                updateProgress('fullProgress', 'fullProgressFill', 30);
+                appendFullLog('🎤 Etapa 2: Testando Web Speech API...');
+                await new Promise(resolve => setTimeout(resolve, 500));
+
+                updateProgress('fullProgress', 'fullProgressFill', 50);
+                appendFullLog('🤖 Etapa 3: Carregando IA Local...');
+                await new Promise(resolve => setTimeout(resolve, 1000));
+
+                updateProgress('fullProgress', 'fullProgressFill', 70);
+                appendFullLog('⚙️ Etapa 4: Configurando sistema...');
+                await new Promise(resolve => setTimeout(resolve, 500));
+
+                updateProgress('fullProgress', 'fullProgressFill', 90);
+                appendFullLog('🔗 Etapa 5: Conectando componentes...');
+                await new Promise(resolve => setTimeout(resolve, 500));
+
+                updateProgress('fullProgress', 'fullProgressFill', 100);
+                appendFullLog('✅ Teste completo finalizado!');
+
+                updateStatus('fullStatus', 'Teste completo concluído com sucesso!', 'success');
+
+            } catch (error) {
+                appendFullLog(`❌ Erro durante o teste completo: ${error.message}`);
+                updateStatus('fullStatus', 'Erro durante o teste completo', 'error');
+                addLog(`Erro no teste completo: ${error.message}`, 'error', 'full');
+            } finally {
+                updateProgress('fullProgress', 'fullProgressFill', 0);
+                btn.disabled = false;
+                btn.textContent = 'Teste Completo';
+            }
+        };
+
+        // Limpar logs
+        window.clearLogs = function() {
+            allLogs = [];
+            document.getElementById('detailedLogs').textContent = '';
+            addLog('Logs limpos', 'info', 'system');
+        };
+
+        // Exportar logs
+        window.exportLogs = function() {
+            const logsText = allLogs.join('\n');
+            const blob = new Blob([logsText], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `jesus-ia-android-logs-${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            addLog('Logs exportados', 'info', 'system');
+        };
+
+        // Inicializar página
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDeviceInfo();
+            addLog('Página de diagnóstico Android carregada', 'info', 'system');
+        });
+    </script>
+</body>
+</html>

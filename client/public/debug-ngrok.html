@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Ngrok - AllProjetoJesus</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #1a1a1a;
+            color: #fff;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #333;
+            border-radius: 8px;
+            background: #2a2a2a;
+        }
+        .success { color: #4CAF50; }
+        .error { color: #f44336; }
+        .warning { color: #ff9800; }
+        .info { color: #2196F3; }
+        pre {
+            background: #333;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        .status {
+            padding: 5px 10px;
+            border-radius: 4px;
+            margin: 5px 0;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 Debug Ngrok - AllProjetoJesus</h1>
+    
+    <div class="test-section">
+        <h2>📍 Informações do Ambiente</h2>
+        <div id="environment-info"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>🌐 Teste de Conectividade API</h2>
+        <button onclick="testAPI()">Testar API</button>
+        <div id="api-results"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>🔌 Teste WebSocket</h2>
+        <button onclick="testWebSocket()">Testar WebSocket</button>
+        <div id="websocket-results"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>🌍 Teste i18n</h2>
+        <button onclick="testI18n()">Testar Traduções</button>
+        <div id="i18n-results"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>⚙️ Teste Configurações</h2>
+        <button onclick="testSettings()">Testar Settings</button>
+        <div id="settings-results"></div>
+    </div>
+
+    <script>
+        // Detectar ambiente
+        function isNgrok() {
+            return window.location.hostname.includes('ngrok') || 
+                   window.location.hostname.includes('ngrok-free.dev');
+        }
+
+        function isAndroid() {
+            return /Android/i.test(navigator.userAgent);
+        }
+
+        function getApiUrl() {
+            if (isNgrok()) {
+                return window.location.origin;
+            }
+            if (isAndroid()) {
+                return 'http://192.168.0.2:3001';
+            }
+            return 'http://localhost:3001';
+        }
+
+        function getWebSocketUrl() {
+            if (isNgrok()) {
+                return window.location.origin.replace('https:', 'wss:').replace('http:', 'ws:') + '/api/realtime';
+            }
+            if (isAndroid()) {
+                return 'ws://192.168.0.2:3001/api/realtime';
+            }
+            return 'ws://localhost:3001/api/realtime';
+        }
+
+        // Mostrar informações do ambiente
+        function showEnvironmentInfo() {
+            const info = {
+                'URL Atual': window.location.href,
+                'Hostname': window.location.hostname,
+                'Protocol': window.location.protocol,
+                'Port': window.location.port,
+                'User Agent': navigator.userAgent,
+                'É Ngrok?': isNgrok() ? '✅ Sim' : '❌ Não',
+                'É Android?': isAndroid() ? '✅ Sim' : '❌ Não',
+                'API URL': getApiUrl(),
+                'WebSocket URL': getWebSocketUrl()
+            };
+
+            const html = Object.entries(info).map(([key, value]) => 
+                `<div><strong>${key}:</strong> ${value}</div>`
+            ).join('');
+
+            document.getElementById('environment-info').innerHTML = html;
+        }
+
+        // Testar API
+        async function testAPI() {
+            const resultsDiv = document.getElementById('api-results');
+            resultsDiv.innerHTML = '<div class="info">🔄 Testando API...</div>';
+
+            const apiUrl = getApiUrl();
+            const endpoints = [
+                '/api/health',
+                '/api/settings/public',
+                '/api/i18n?lang=pt-BR'
+            ];
+
+            let results = [];
+
+            for (const endpoint of endpoints) {
+                try {
+                    const url = `${apiUrl}${endpoint}`;
+                    console.log(`Testando: ${url}`);
+                    
+                    const response = await fetch(url, {
+                        method: 'GET',
+                        headers: {
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json'
+                        }
+                    });
+
+                    const status = response.status;
+                    const statusText = response.statusText;
+                    
+                    let data;
+                    try {
+                        data = await response.json();
+                    } catch (e) {
+                        data = await response.text();
+                    }
+
+                    results.push({
+                        endpoint,
+                        url,
+                        status,
+                        statusText,
+                        success: response.ok,
+                        data: typeof data === 'string' ? data.substring(0, 200) : JSON.stringify(data, null, 2).substring(0, 200)
+                    });
+
+                } catch (error) {
+                    results.push({
+                        endpoint,
+                        url: `${apiUrl}${endpoint}`,
+                        status: 'ERROR',
+                        statusText: error.message,
+                        success: false,
+                        data: error.toString()
+                    });
+                }
+            }
+
+            const html = results.map(result => `
+                <div class="status ${result.success ? 'success' : 'error'}">
+                    <strong>${result.endpoint}</strong><br>
+                    URL: ${result.url}<br>
+                    Status: ${result.status} ${result.statusText}<br>
+                    <details>
+                        <summary>Dados</summary>
+                        <pre>${result.data}</pre>
+                    </details>
+                </div>
+            `).join('');
+
+            resultsDiv.innerHTML = html;
+        }
+
+        // Testar WebSocket
+        async function testWebSocket() {
+            const resultsDiv = document.getElementById('websocket-results');
+            resultsDiv.innerHTML = '<div class="info">🔄 Testando WebSocket...</div>';
+
+            const wsUrl = getWebSocketUrl();
+            
+            try {
+                const ws = new WebSocket(wsUrl);
+                let connected = false;
+
+                ws.onopen = () => {
+                    connected = true;
+                    resultsDiv.innerHTML = `
+                        <div class="status success">
+                            ✅ WebSocket conectado com sucesso!<br>
+                            URL: ${wsUrl}
+                        </div>
+                    `;
+                    ws.close();
+                };
+
+                ws.onerror = (error) => {
+                    resultsDiv.innerHTML = `
+                        <div class="status error">
+                            ❌ Erro no WebSocket<br>
+                            URL: ${wsUrl}<br>
+                            Erro: ${error.toString()}
+                        </div>
+                    `;
+                };
+
+                ws.onclose = (event) => {
+                    if (!connected) {
+                        resultsDiv.innerHTML = `
+                            <div class="status error">
+                                ❌ WebSocket falhou ao conectar<br>
+                                URL: ${wsUrl}<br>
+                                Code: ${event.code}<br>
+                                Reason: ${event.reason}
+                            </div>
+                        `;
+                    }
+                };
+
+                // Timeout após 5 segundos
+                setTimeout(() => {
+                    if (!connected) {
+                        ws.close();
+                        resultsDiv.innerHTML = `
+                            <div class="status error">
+                                ⏰ Timeout na conexão WebSocket<br>
+                                URL: ${wsUrl}
+                            </div>
+                        `;
+                    }
+                }, 5000);
+
+            } catch (error) {
+                resultsDiv.innerHTML = `
+                    <div class="status error">
+                        ❌ Erro ao criar WebSocket<br>
+                        URL: ${wsUrl}<br>
+                        Erro: ${error.toString()}
+                    </div>
+                `;
+            }
+        }
+
+        // Testar i18n
+        async function testI18n() {
+            const resultsDiv = document.getElementById('i18n-results');
+            resultsDiv.innerHTML = '<div class="info">🔄 Testando i18n...</div>';
+
+            const apiUrl = getApiUrl();
+            const languages = ['pt-BR', 'en-US', 'es-ES'];
+            let results = [];
+
+            for (const lang of languages) {
+                try {
+                    const url = `${apiUrl}/api/i18n?lang=${lang}`;
+                    const response = await fetch(url);
+                    const data = await response.json();
+
+                    results.push({
+                        language: lang,
+                        success: response.ok,
+                        translationsCount: Object.keys(data.translations || {}).length,
+                        fallback: data.fallback,
+                        sample: Object.keys(data.translations || {}).slice(0, 3)
+                    });
+
+                } catch (error) {
+                    results.push({
+                        language: lang,
+                        success: false,
+                        error: error.message
+                    });
+                }
+            }
+
+            const html = results.map(result => `
+                <div class="status ${result.success ? 'success' : 'error'}">
+                    <strong>${result.language}</strong><br>
+                    ${result.success ? 
+                        `✅ ${result.translationsCount} traduções carregadas<br>
+                         Fallback: ${result.fallback}<br>
+                         Exemplos: ${result.sample.join(', ')}` :
+                        `❌ Erro: ${result.error}`
+                    }
+                </div>
+            `).join('');
+
+            resultsDiv.innerHTML = html;
+        }
+
+        // Testar configurações
+        async function testSettings() {
+            const resultsDiv = document.getElementById('settings-results');
+            resultsDiv.innerHTML = '<div class="info">🔄 Testando Settings...</div>';
+
+            const apiUrl = getApiUrl();
+            
+            try {
+                const response = await fetch(`${apiUrl}/api/settings/public`);
+                const data = await response.json();
+
+                const html = `
+                    <div class="status ${response.ok ? 'success' : 'error'}">
+                        ${response.ok ? '✅' : '❌'} Settings carregadas<br>
+                        <details>
+                            <summary>Dados completos</summary>
+                            <pre>${JSON.stringify(data, null, 2)}</pre>
+                        </details>
+                    </div>
+                `;
+
+                resultsDiv.innerHTML = html;
+
+            } catch (error) {
+                resultsDiv.innerHTML = `
+                    <div class="status error">
+                        ❌ Erro ao carregar settings<br>
+                        Erro: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        // Executar testes automaticamente se for ngrok
+        window.onload = () => {
+            showEnvironmentInfo();
+            
+            if (isNgrok()) {
+                console.log('🚀 Executando testes automáticos para ngrok...');
+                setTimeout(() => {
+                    testAPI();
+                    setTimeout(() => testWebSocket(), 1000);
+                    setTimeout(() => testI18n(), 2000);
+                    setTimeout(() => testSettings(), 3000);
+                }, 1000);
+            }
+        };
+    </script>
+</body>
+</html>

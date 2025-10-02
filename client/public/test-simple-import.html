@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Simples de Importação</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .log {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 4px;
+            padding: 10px;
+            margin: 10px 0;
+            font-family: monospace;
+            white-space: pre-wrap;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+        .info { background-color: #d1ecf1; color: #0c5460; }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #0056b3; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Teste Simples de Importação</h1>
+        <p>Este teste verifica se as importações estão funcionando corretamente sem o React.</p>
+        
+        <div>
+            <button onclick="testDirectImport()">🔄 Teste Importação Direta</button>
+            <button onclick="clearLog()">🗑️ Limpar Log</button>
+        </div>
+        
+        <div id="status" class="status info">⏳ Aguardando teste...</div>
+        <div id="log" class="log">Logs aparecerão aqui...</div>
+    </div>
+
+    <script type="module">
+        function addLog(message) {
+            const log = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            log.textContent += `[${timestamp}] ${message}\n`;
+            log.scrollTop = log.scrollHeight;
+            console.log(message);
+        }
+
+        function updateStatus(message, type) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = `status ${type}`;
+        }
+
+        window.addLog = addLog;
+        window.updateStatus = updateStatus;
+
+        window.testDirectImport = async function() {
+            addLog('🚀 Iniciando teste de importação direta...');
+            updateStatus('🔄 Testando importações...', 'info');
+            
+            try {
+                // Teste 1: Importação do WebSpeechManager
+                addLog('📦 Tentando importar WebSpeechManager...');
+                const webSpeechModule = await import('/src/lib/web-speech-manager.ts');
+                addLog('✅ WebSpeechManager importado com sucesso!');
+                addLog(`📋 Módulo: ${JSON.stringify(Object.keys(webSpeechModule))}`);
+                
+                // Teste 2: Importação do TinyLlamaClient
+                addLog('📦 Tentando importar TinyLlamaClient...');
+                const tinyLlamaModule = await import('/src/lib/tinyllama-client.ts');
+                addLog('✅ TinyLlamaClient importado com sucesso!');
+                addLog(`📋 Módulo: ${JSON.stringify(Object.keys(tinyLlamaModule))}`);
+                
+                updateStatus('✅ Todas as importações funcionaram!', 'success');
+                
+            } catch (error) {
+                addLog(`❌ Erro na importação: ${error.message}`);
+                addLog(`📋 Stack: ${error.stack}`);
+                updateStatus(`❌ Erro: ${error.message}`, 'error');
+            }
+        }
+
+        window.clearLog = function() {
+            document.getElementById('log').textContent = '';
+            updateStatus('⏳ Log limpo, aguardando teste...', 'info');
+        }
+
+        // Auto-executar o teste ao carregar
+        addLog('🔧 Página carregada, pronto para testes');
+    </script>
+</body>
+</html>

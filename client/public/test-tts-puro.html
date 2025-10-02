@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste TTS Puro - Diagnóstico Celular</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #f0f0f0;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 10px 5px;
+            width: 100%;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .log {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 15px;
+            margin: 10px 0;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .success { color: #28a745; }
+        .error { color: #dc3545; }
+        .warning { color: #ffc107; }
+        .info { color: #17a2b8; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🗣️ Teste TTS Puro - Diagnóstico Celular</h1>
+        <p><strong>Instruções:</strong></p>
+        <ol>
+            <li>Conecte o Debug Remoto (Chrome DevTools via USB)</li>
+            <li>Clique nos botões abaixo para testar</li>
+            <li>Observe os logs no console e na tela</li>
+            <li>Se não ouvir voz, teste o comando manual no console</li>
+        </ol>
+
+        <button onclick="testeBasico()">🎤 Teste Básico (Voz Padrão)</button>
+        <button onclick="testePortugues()">🇧🇷 Teste Português (pt-BR)</button>
+        <button onclick="testeComandoManual()">⚡ Comando Manual (Console)</button>
+        <button onclick="diagnosticoCompleto()">🔍 Diagnóstico Completo</button>
+        <button onclick="limparLogs()">🧹 Limpar Logs</button>
+
+        <div id="logs" class="log"></div>
+    </div>
+
+    <script>
+        function log(message, type = 'info') {
+            const timestamp = new Date().toISOString();
+            const logElement = document.getElementById('logs');
+            const logEntry = document.createElement('div');
+            logEntry.className = type;
+            logEntry.textContent = `[${timestamp}] ${message}`;
+            logElement.appendChild(logEntry);
+            logElement.scrollTop = logElement.scrollHeight;
+            
+            // Também logar no console para debug remoto
+            console.log(`[TTS-TEST] ${message}`);
+        }
+
+        function limparLogs() {
+            document.getElementById('logs').innerHTML = '';
+            console.clear();
+            log('Logs limpos', 'info');
+        }
+
+        async function testeBasico() {
+            log('========== TESTE BÁSICO ==========', 'info');
+            
+            try {
+                if (typeof speechSynthesis === 'undefined') {
+                    throw new Error('speechSynthesis não disponível');
+                }
+
+                log('✅ speechSynthesis disponível', 'success');
+                log(`Estado inicial: speaking=${speechSynthesis.speaking}, paused=${speechSynthesis.paused}`, 'info');
+
+                const utterance = new SpeechSynthesisUtterance("Teste de voz nativa concluído com sucesso.");
+                
+                utterance.onstart = () => log('🎉 Síntese iniciada!', 'success');
+                utterance.onend = () => log('✅ Síntese concluída!', 'success');
+                utterance.onerror = (e) => log(`❌ Erro: ${e.error}`, 'error');
+
+                log('🚀 Chamando speechSynthesis.speak()...', 'info');
+                speechSynthesis.speak(utterance);
+                
+                setTimeout(() => {
+                    log(`Estado após speak(): speaking=${speechSynthesis.speaking}, pending=${speechSynthesis.pending}`, 'info');
+                }, 100);
+
+            } catch (error) {
+                log(`❌ Erro no teste básico: ${error.message}`, 'error');
+            }
+        }
+
+        async function testePortugues() {
+            log('========== TESTE PORTUGUÊS ==========', 'info');
+            
+            try {
+                const vozes = speechSynthesis.getVoices();
+                log(`Total de vozes: ${vozes.length}`, 'info');
+                
+                const vozesPortugues = vozes.filter(v => v.lang.includes('pt'));
+                log(`Vozes em português: ${vozesPortugues.length}`, 'info');
+                
+                if (vozesPortugues.length > 0) {
+                    vozesPortugues.forEach(v => {
+                        log(`- ${v.name} (${v.lang}) [${v.localService ? 'local' : 'remota'}]`, 'info');
+                    });
+                } else {
+                    log('⚠️ Nenhuma voz em português encontrada', 'warning');
+                }
+
+                const utterance = new SpeechSynthesisUtterance("Olá! Este é um teste de voz em português brasileiro.");
+                utterance.lang = 'pt-BR';
+                
+                if (vozesPortugues.length > 0) {
+                    utterance.voice = vozes.find(v => v.name === vozesPortugues[0].name);
+                    log(`Usando voz: ${vozesPortugues[0].name}`, 'info');
+                }
+
+                utterance.onstart = () => log('🎉 Síntese em português iniciada!', 'success');
+                utterance.onend = () => log('✅ Síntese em português concluída!', 'success');
+                utterance.onerror = (e) => log(`❌ Erro português: ${e.error}`, 'error');
+
+                speechSynthesis.speak(utterance);
+
+            } catch (error) {
+                log(`❌ Erro no teste português: ${error.message}`, 'error');
+            }
+        }
+
+        function testeComandoManual() {
+            log('========== COMANDO MANUAL ==========', 'info');
+            log('📋 Cole este comando no console do DevTools:', 'info');
+            log('var u = new SpeechSynthesisUtterance("Teste de voz nativa concluído com sucesso."); window.speechSynthesis.speak(u);', 'warning');
+            
+            // Também executar automaticamente
+            try {
+                var u = new SpeechSynthesisUtterance("Teste de voz nativa concluído com sucesso.");
+                window.speechSynthesis.speak(u);
+                log('✅ Comando executado automaticamente', 'success');
+            } catch (error) {
+                log(`❌ Erro no comando manual: ${error.message}`, 'error');
+            }
+        }
+
+        async function diagnosticoCompleto() {
+            log('========== DIAGNÓSTICO COMPLETO ==========', 'info');
+            
+            try {
+                // Informações do navegador
+                log(`User Agent: ${navigator.userAgent}`, 'info');
+                log(`Plataforma: ${navigator.platform}`, 'info');
+                log(`Idioma: ${navigator.language}`, 'info');
+                
+                // Estado do speechSynthesis
+                log(`speechSynthesis disponível: ${typeof speechSynthesis !== 'undefined'}`, 'info');
+                
+                if (typeof speechSynthesis !== 'undefined') {
+                    log(`speaking: ${speechSynthesis.speaking}`, 'info');
+                    log(`pending: ${speechSynthesis.pending}`, 'info');
+                    log(`paused: ${speechSynthesis.paused}`, 'info');
+                    
+                    // Aguardar carregamento das vozes
+                    await new Promise(resolve => {
+                        const checkVoices = () => {
+                            const vozes = speechSynthesis.getVoices();
+                            if (vozes.length > 0) {
+                                resolve();
+                            } else {
+                                setTimeout(checkVoices, 100);
+                            }
+                        };
+                        checkVoices();
+                    });
+                    
+                    const vozes = speechSynthesis.getVoices();
+                    log(`Total de vozes carregadas: ${vozes.length}`, 'info');
+                    
+                    // Listar todas as vozes
+                    vozes.forEach((voz, index) => {
+                        log(`${index + 1}. ${voz.name} (${voz.lang}) [${voz.localService ? 'local' : 'remota'}] ${voz.default ? '[PADRÃO]' : ''}`, 'info');
+                    });
+                    
+                    // Teste com voz padrão
+                    log('🧪 Testando com voz padrão...', 'info');
+                    const utteranceDefault = new SpeechSynthesisUtterance("Diagnóstico de voz padrão.");
+                    utteranceDefault.onstart = () => log('✅ Voz padrão funcionando!', 'success');
+                    utteranceDefault.onerror = (e) => log(`❌ Erro voz padrão: ${e.error}`, 'error');
+                    speechSynthesis.speak(utteranceDefault);
+                    
+                } else {
+                    log('❌ speechSynthesis não está disponível neste navegador', 'error');
+                }
+                
+            } catch (error) {
+                log(`❌ Erro no diagnóstico: ${error.message}`, 'error');
+            }
+        }
+
+        // Aguardar carregamento das vozes
+        window.addEventListener('load', () => {
+            log('🚀 Página carregada - aguardando vozes...', 'info');
+            
+            if (typeof speechSynthesis !== 'undefined') {
+                speechSynthesis.onvoiceschanged = () => {
+                    const vozes = speechSynthesis.getVoices();
+                    log(`📢 Evento voiceschanged: ${vozes.length} vozes carregadas`, 'info');
+                };
+            }
+        });
+    </script>
+</body>
+</html>

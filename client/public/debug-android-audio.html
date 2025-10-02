@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Android Audio - Jesus IA</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #1a1a1a;
+            color: #fff;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .log-container {
+            background: #000;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .log-entry {
+            margin: 2px 0;
+            padding: 2px 5px;
+            border-radius: 3px;
+        }
+        .log-info { background: #1a4d1a; }
+        .log-warn { background: #4d4d1a; }
+        .log-error { background: #4d1a1a; }
+        .log-success { background: #1a4d4d; }
+        
+        .button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            margin: 10px 5px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            display: inline-block;
+        }
+        .button:hover { background: #0056b3; }
+        .button:disabled { background: #666; cursor: not-allowed; }
+        
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+        .status.connected { background: #1a4d1a; }
+        .status.disconnected { background: #4d1a1a; }
+        .status.testing { background: #4d4d1a; }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin: 20px 0;
+        }
+        .stat-card {
+            background: #333;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #00ff00;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #ccc;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Debug Android Audio - Jesus IA</h1>
+        
+        <div id="status" class="status disconnected">
+            ❌ Não conectado
+        </div>
+        
+        <div class="stats">
+            <div class="stat-card">
+                <div id="audioSamples" class="stat-value">0</div>
+                <div class="stat-label">Amostras de Áudio</div>
+            </div>
+            <div class="stat-card">
+                <div id="wsMessages" class="stat-value">0</div>
+                <div class="stat-label">Mensagens WebSocket</div>
+            </div>
+            <div class="stat-card">
+                <div id="workletStatus" class="stat-value">❓</div>
+                <div class="stat-label">Status Worklet</div>
+            </div>
+            <div class="stat-card">
+                <div id="micLevel" class="stat-value">0.00</div>
+                <div class="stat-label">Nível do Microfone</div>
+            </div>
+        </div>
+        
+        <div>
+            <button id="startTest" class="button">🎤 Iniciar Teste de Áudio</button>
+            <button id="stopTest" class="button" disabled>⏹️ Parar Teste</button>
+            <button id="checkPermissions" class="button" onclick="checkMicrophonePermissions()" style="background: #2196F3;">🔐 Verificar Permissões</button>
+            <button id="forceAndroidAudio" class="button" onclick="forceAndroidAudio()" style="display: none; background: #ff6b35;">📱 Forçar Áudio Android</button>
+            <button id="clearLogs" class="button">🗑️ Limpar Logs</button>
+        </div>
+        
+        <div style="background: #FFF3CD; border: 1px solid #FFEAA7; border-radius: 8px; padding: 15px; margin: 20px 0; color: #856404;">
+             <h3 style="margin: 0 0 10px 0;">📱 Instruções para Android:</h3>
+             <ol style="margin: 0; padding-left: 20px;">
+                 <li><strong>1º Teste:</strong> Clique em "🔐 Verificar Permissões"</li>
+                 <li><strong>2º Teste:</strong> Use o botão "📱 Forçar Áudio Android" (vai solicitar permissão)</li>
+                 <li><strong>Permitir popup:</strong> Clique em "Permitir" quando aparecer o popup do microfone</li>
+                 <li><strong>Se popup não aparecer:</strong> Clique no ícone 🔒 na barra de endereço</li>
+             </ol>
+         </div>
+         
+         <div style="background: #F8D7DA; border: 1px solid #F5C6CB; border-radius: 8px; padding: 15px; margin: 20px 0; color: #721C24;">
+             <h3 style="margin: 0 0 10px 0;">🚨 Se AINDA não funcionar - Redefinir Permissões:</h3>
+             <ol style="margin: 0; padding-left: 20px;">
+                 <li><strong>Método 1 - Chrome:</strong> ⚙️ > Site > Microfone > Permitir</li>
+                 <li><strong>Método 2 - Android:</strong> Configurações > Apps > Chrome > Permissões > Microfone > Permitir</li>
+                 <li><strong>Método 3 - Reset:</strong> Chrome > ⋮ > Configurações > Privacidade > Configurações do site > Microfone > Redefinir permissões</li>
+                 <li><strong>Método 4 - Limpar:</strong> Configurações Android > Apps > Chrome > Armazenamento > Limpar dados do site</li>
+                 <li><strong>Último recurso:</strong> Reinicie o Chrome ou o dispositivo</li>
+             </ol>
+             <p style="margin: 10px 0 0 0; font-weight: bold;">⚠️ Após qualquer método, recarregue esta página e teste novamente!</p>
+         </div>
+        
+        <h3>📋 Logs do Sistema</h3>
+        <div id="logs" class="log-container"></div>
+        
+        <h3>🔧 Informações do Dispositivo</h3>
+        <div id="deviceInfo" class="log-container"></div>
+    </div>
+
+    <script>
+        // Variáveis globais
+        let audioContext = null;
+        let mediaStream = null;
+        let audioWorkletNode = null;
+        let websocket = null;
+        let isTestRunning = false;
+        let audioSampleCount = 0;
+        let wsMessageCount = 0;
+        let maxMicLevel = 0;
+        
+        // Buffer de áudio para acumular dados antes de enviar
+        let audioBuffer = [];
+        const BUFFER_SIZE = 4800; // ~200ms de áudio a 24kHz
+        const MIN_AUDIO_LEVEL = 0.01; // Nível mínimo para considerar áudio válido
+
+        // Elementos DOM
+        const statusEl = document.getElementById('status');
+        const logsEl = document.getElementById('logs');
+        const deviceInfoEl = document.getElementById('deviceInfo');
+        const startBtn = document.getElementById('startTest');
+        const stopBtn = document.getElementById('stopTest');
+        const clearBtn = document.getElementById('clearLogs');
+
+        // Função para adicionar logs
+        function addLog(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry log-${type}`;
+            logEntry.textContent = `[${timestamp}] ${message}`;
+            logsEl.appendChild(logEntry);
+            logsEl.scrollTop = logsEl.scrollHeight;
+            
+            // Também logar no console
+            console.log(`[${type.toUpperCase()}] ${message}`);
+        }
+
+        // Função para atualizar status
+        function updateStatus(message, type = 'disconnected') {
+            statusEl.textContent = message;
+            statusEl.className = `status ${type}`;
+        }
+
+        // Função para atualizar estatísticas
+        function updateStats() {
+            document.getElementById('audioSamples').textContent = audioSampleCount;
+            document.getElementById('wsMessages').textContent = wsMessageCount;
+            document.getElementById('micLevel').textContent = maxMicLevel.toFixed(3);
+        }
+
+        // Informações do dispositivo
+        function showDeviceInfo() {
+            const info = {
+                'User Agent': navigator.userAgent,
+                'Platform': navigator.platform,
+                'Language': navigator.language,
+                'Online': navigator.onLine,
+                'Cookie Enabled': navigator.cookieEnabled,
+                'WebRTC Support': !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
+                'AudioContext Support': !!(window.AudioContext || window.webkitAudioContext),
+                'AudioWorklet Support': !!(window.AudioContext && AudioContext.prototype.audioWorklet),
+                'WebSocket Support': !!window.WebSocket,
+                'Screen Size': `${screen.width}x${screen.height}`,
+                'Viewport Size': `${window.innerWidth}x${window.innerHeight}`,
+                'Device Pixel Ratio': window.devicePixelRatio,
+                'Connection Type': (() => {
+                    try {
+                        return (navigator.connection && navigator.connection.effectiveType) ? navigator.connection.effectiveType : 'Unknown';
+                    } catch (e) {
+                        return 'Unknown';
+                    }
+                })(),
+                'Memory': navigator.deviceMemory ? `${navigator.deviceMemory}GB` : 'Unknown'
+            };
+
+            deviceInfoEl.innerHTML = '';
+            Object.entries(info).forEach(([key, value]) => {
+                const div = document.createElement('div');
+                div.innerHTML = `<strong>${key}:</strong> ${value}`;
+                deviceInfoEl.appendChild(div);
+            });
+        }
+
+        // Função para obter URL do WebSocket
+        function getWebSocketUrl() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const host = window.location.host;
+            
+            addLog(`🌐 Detectando ambiente:`, 'info');
+            addLog(`   Protocol: ${window.location.protocol}`, 'info');
+            addLog(`   Host: ${host}`, 'info');
+            
+            let wsUrl;
+            
+            // Detectar ngrok (sempre usar wss para ngrok)
+            if (host.includes('ngrok')) {
+                wsUrl = `wss://${host}/api/realtime`;
+                addLog(`🔗 Usando ngrok: ${wsUrl}`, 'info');
+            }
+            // Desenvolvimento local
+            else if (host.includes('localhost') || host.includes('127.0.0.1')) {
+                wsUrl = `ws://localhost:3001/api/realtime`;
+                addLog(`🏠 Usando local: ${wsUrl}`, 'info');
+            }
+            // Produção ou outros
+            else {
+                wsUrl = `${protocol}//${host}/api/realtime`;
+                addLog(`🌍 Usando produção: ${wsUrl}`, 'info');
+            }
+            
+            return wsUrl;
+        }
+
+        // Função para inicializar áudio
+        async function initializeAudio() {
+            try {
+                addLog('🎤 Solicitando acesso ao microfone...', 'info');
+                
+                // Log das capacidades do dispositivo
+                addLog(`📱 User Agent: ${navigator.userAgent}`, 'info');
+                addLog(`🔊 MediaDevices disponível: ${!!navigator.mediaDevices}`, 'info');
+                addLog(`🎵 getUserMedia disponível: ${!!navigator.mediaDevices?.getUserMedia}`, 'info');
+                
+                // Detectar Android Chrome especificamente
+                const isAndroidChrome = /Android.*Chrome/.test(navigator.userAgent);
+                const isAndroid = /Android/.test(navigator.userAgent);
+                addLog(`📱 Android detectado: ${isAndroid}`, 'info');
+                addLog(`📱 Android Chrome detectado: ${isAndroidChrome}`, 'info');
+                
+                if (isAndroidChrome) {
+                    addLog('⚠️ Android Chrome detectado - aplicando configurações específicas', 'info');
+                    // Mostrar botão específico para Android
+                    document.getElementById('forceAndroidAudio').style.display = 'inline-block';
+                }
+                
+                // Solicitar acesso ao microfone
+                mediaStream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true,
+                        sampleRate: 24000
+                    }
+                });
+                
+                addLog('✅ Acesso ao microfone concedido', 'success');
+                
+                // Log detalhes do stream
+                const audioTracks = mediaStream.getAudioTracks();
+                addLog(`🎵 Tracks de áudio: ${audioTracks.length}`, 'info');
+                if (audioTracks.length > 0) {
+                    const track = audioTracks[0];
+                    addLog(`📊 Track ativo: ${track.enabled}`, 'info');
+                    addLog(`📊 Track estado: ${track.readyState}`, 'info');
+                    addLog(`📊 Track configurações: ${JSON.stringify(track.getSettings())}`, 'info');
+                }
+                
+                // Criar AudioContext
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                addLog(`🔧 AudioContext class: ${AudioContextClass ? 'disponível' : 'não disponível'}`, 'info');
+                
+                // Configurações específicas para Android
+                const audioContextOptions = isAndroidChrome ? 
+                    { 
+                        sampleRate: 48000, // Android prefere 48kHz
+                        latencyHint: 'interactive'
+                    } : 
+                    { sampleRate: 24000 };
+                
+                addLog(`🔧 Configurações AudioContext: ${JSON.stringify(audioContextOptions)}`, 'info');
+                audioContext = new AudioContextClass(audioContextOptions);
+                
+                addLog(`🔧 AudioContext criado (estado: ${audioContext.state})`, 'info');
+                addLog(`🔧 Sample rate: ${audioContext.sampleRate}`, 'info');
+                addLog(`🔧 Destination channels: ${audioContext.destination.channelCount}`, 'info');
+                
+                // Resumir contexto se necessário
+                if (audioContext.state === 'suspended') {
+                    addLog('⏸️ AudioContext está suspenso, tentando resumir...', 'info');
+                    
+                    if (isAndroidChrome) {
+                        addLog('📱 Android detectado - pode precisar de interação do usuário', 'info');
+                        // Tentar múltiplas vezes para Android
+                        for (let i = 0; i < 3; i++) {
+                            await audioContext.resume();
+                            addLog(`🔄 Tentativa ${i + 1} de resumir AudioContext: ${audioContext.state}`, 'info');
+                            if (audioContext.state === 'running') break;
+                            await new Promise(resolve => setTimeout(resolve, 100));
+                        }
+                    } else {
+                        await audioContext.resume();
+                    }
+                    
+                    addLog('▶️ AudioContext resumido', 'info');
+                    addLog(`🔧 Estado após resumir: ${audioContext.state}`, 'info');
+                    
+                    if (audioContext.state !== 'running') {
+                        addLog('❌ AudioContext ainda não está rodando - pode precisar de mais interação do usuário', 'error');
+                    }
+                }
+                
+                // Teste simples de áudio para verificar se o contexto está funcionando
+                try {
+                    const testOscillator = audioContext.createOscillator();
+                    const testGain = audioContext.createGain();
+                    testGain.gain.value = 0; // Silencioso
+                    testOscillator.connect(testGain);
+                    testGain.connect(audioContext.destination);
+                    testOscillator.start();
+                    testOscillator.stop(audioContext.currentTime + 0.1);
+                    addLog('✅ Teste de AudioContext básico passou', 'success');
+                } catch (testError) {
+                    addLog(`❌ Teste de AudioContext falhou: ${testError.message}`, 'error');
+                }
+
+                // Verificação explícita de permissões (função global)
+                window.checkMicrophonePermissions = async function() {
+                    try {
+                        addLog('🔐 Verificando permissões do microfone...', 'info');
+                        
+                        // Verifica se a API de permissões está disponível
+                        if ('permissions' in navigator) {
+                            const permission = await navigator.permissions.query({ name: 'microphone' });
+                            addLog(`📋 Status da permissão: ${permission.state}`, permission.state === 'granted' ? 'success' : 'warn');
+                            
+                            if (permission.state === 'denied') {
+                                addLog('🚫 PERMISSÃO NEGADA! Vá em Configurações > Site > Microfone e permita o acesso', 'error');
+                                return false;
+                            }
+                        } else {
+                            addLog('⚠️ API de permissões não disponível neste navegador', 'warn');
+                        }
+                        
+                        return true;
+                    } catch (error) {
+                        addLog(`❌ Erro ao verificar permissões: ${error.message}`, 'error');
+                        return false;
+                    }
+                }
+
+                // Teste específico do microfone - verificar se está capturando áudio real
+                try {
+                    addLog('🔍 Iniciando teste específico do microfone...', 'info');
+                    
+                    // Primeiro verifica permissões
+                    const hasPermission = await checkMicrophonePermissions();
+                    if (!hasPermission) {
+                        addLog('🔒 Teste cancelado devido a problemas de permissão', 'error');
+                        return false;
+                    }
+                    
+                    const testSource = audioContext.createMediaStreamSource(mediaStream);
+                    const testAnalyser = audioContext.createAnalyser();
+                    testAnalyser.fftSize = 256;
+                    testSource.connect(testAnalyser);
+                    
+                    addLog('✅ Stream do microfone obtido com sucesso!', 'success');
+                    addLog(`📊 Tracks de áudio: ${mediaStream.getAudioTracks().length}`, 'info');
+                    
+                    const audioTrack = mediaStream.getAudioTracks()[0];
+                    if (audioTrack) {
+                        addLog(`🎵 Track ativo: ${audioTrack.enabled}, Estado: ${audioTrack.readyState}`, 'info');
+                        addLog(`⚙️ Configurações: ${JSON.stringify(audioTrack.getSettings())}`, 'info');
+                    }
+                    
+                    const dataArray = new Uint8Array(testAnalyser.frequencyBinCount);
+                    
+                    // Testar por 5 segundos (tempo suficiente para o usuário começar a falar)
+                    let testCount = 0;
+                    let hasValidAudio = false;
+                    let maxLevel = 0;
+                    let validSamples = 0;
+                    
+                    addLog('🎤 Aguardando áudio... FALE AGORA para testar o microfone!', 'warning');
+                    
+                    const testInterval = setInterval(() => {
+                        testAnalyser.getByteFrequencyData(dataArray);
+                        const level = Math.max(...dataArray);
+                        const average = dataArray.reduce((a, b) => a + b) / dataArray.length;
+                        
+                        testCount++;
+                        if (level > maxLevel) maxLevel = level;
+                        if (level > 10) validSamples++;
+                        
+                        // Log a cada 10 verificações (1 segundo)
+                        if (testCount % 10 === 0) {
+                            const secondsElapsed = testCount / 10;
+                            addLog(`📈 ${secondsElapsed}s: Nível=${level}, Média=${average.toFixed(1)}, Max=${maxLevel}`, 'info');
+                            
+                            if (secondsElapsed <= 5) {
+                                addLog(`⏰ ${6 - secondsElapsed} segundos restantes - Continue falando!`, 'warning');
+                            }
+                        }
+                        
+                        // Detectar áudio válido
+                        if (level > 20 || average > 5) {
+                            hasValidAudio = true;
+                            addLog(`✅ ÁUDIO DETECTADO! Nível: ${level}, Média: ${average.toFixed(2)}`, 'success');
+                            clearInterval(testInterval);
+                            return;
+                        }
+                        
+                        if (testCount >= 50) { // 5 segundos (50 * 100ms)
+                            clearInterval(testInterval);
+                            
+                            addLog(`📊 Teste finalizado: ${testCount} verificações em 5 segundos`, 'info');
+                            
+                            if (maxLevel > 10 && validSamples > 5) {
+                                addLog(`✅ Microfone funcionando! Nível máximo: ${maxLevel}, Amostras válidas: ${validSamples}`, 'success');
+                            } else {
+                                addLog('❌ Microfone não detectou áudio válido em 5 segundos', 'error');
+                                addLog(`📊 Nível máximo detectado: ${maxLevel}, Amostras válidas: ${validSamples}`, 'warn');
+                                
+                                if (maxLevel === 0) {
+                                    addLog(`🚨 PROBLEMA CRÍTICO: Nenhum sinal detectado!`, 'error');
+                                    addLog(`💡 SOLUÇÃO 1: Clique no botão "📱 Forçar Áudio Android"`, 'warning');
+                                    addLog(`💡 SOLUÇÃO 2: Vá em ⚙️ > Site > Microfone > Permitir`, 'warning');
+                                    addLog(`💡 SOLUÇÃO 3: Configurações Android > Apps > Chrome > Permissões > Microfone`, 'warning');
+                                } else {
+                                    addLog(`🚨 Sinal muito baixo - tente falar mais alto ou mais perto do microfone`, 'error');
+                                }
+                            }
+                        }
+                    }, 100);
+                    
+                } catch (micTestError) {
+                    addLog(`❌ Erro no teste do microfone: ${micTestError.message}`, 'error');
+                    
+                    if (micTestError.name === 'NotAllowedError') {
+                        addLog(`🚫 PERMISSÃO NEGADA! Clique no ícone 🔒 na barra de endereço e permita o microfone`, 'error');
+                    } else if (micTestError.name === 'NotFoundError') {
+                        addLog(`🎤 MICROFONE NÃO ENCONTRADO! Verifique se há um microfone conectado`, 'error');
+                    } else if (micTestError.name === 'NotReadableError') {
+                        addLog(`⚠️ MICROFONE EM USO! Feche outros apps que possam estar usando o microfone`, 'error');
+                    }
+                }
+                
+                // Tentar carregar Audio Worklet
+                try {
+                    await audioContext.audioWorklet.addModule('/audio-worklet-processor.js');
+                    addLog('✅ Audio Worklet carregado', 'success');
+                    document.getElementById('workletStatus').textContent = '✅';
+                    
+                    // Criar AudioWorkletNode
+                    audioWorkletNode = new AudioWorkletNode(audioContext, 'pcm16-processor');
+                    
+                    // Conectar microfone ao worklet
+                    addLog('🔗 Criando MediaStreamSource...', 'info');
+                    const source = audioContext.createMediaStreamSource(mediaStream);
+                    addLog(`🔗 MediaStreamSource criado. Channels: ${source.channelCount}`, 'info');
+                    addLog(`🔗 MediaStreamSource context: ${source.context.state}`, 'info');
+                    
+                    addLog('🔗 Conectando source ao worklet...', 'info');
+                    source.connect(audioWorkletNode);
+                    addLog('✅ Source conectado ao worklet', 'success');
+                    
+                    // Escutar mensagens do worklet
+                    audioWorkletNode.port.onmessage = (event) => {
+                        const { type, audioData, stats, error } = event.data;
+                        
+                        switch (type) {
+                            case 'workletLoaded':
+                                addLog('🎵 Worklet inicializado com sucesso', 'success');
+                                break;
+                                
+                            case 'audioData':
+                                audioSampleCount += audioData ? audioData.length : 0;
+                                if (stats && stats.maxSample) {
+                                    maxMicLevel = Math.max(maxMicLevel, stats.maxSample);
+                                }
+                                updateStats();
+                                
+                                // Enviar via WebSocket se conectado
+                                if (websocket && websocket.readyState === WebSocket.OPEN && audioData) {
+                                    sendAudioData(audioData);
+                                }
+                                break;
+                                
+                            case 'error':
+                                addLog(`❌ Erro no worklet: ${error}`, 'error');
+                                break;
+                        }
+                    };
+                    
+                    addLog('🔗 Pipeline de áudio configurado com worklet', 'success');
+                    
+                } catch (workletError) {
+                    addLog(`⚠️ Falha no worklet: ${workletError.message}`, 'warn');
+                    document.getElementById('workletStatus').textContent = '❌';
+                    
+                    // Fallback para ScriptProcessorNode
+                    addLog('🔄 Usando ScriptProcessorNode como fallback', 'info');
+                    const scriptProcessor = audioContext.createScriptProcessor(4096, 1, 1);
+                    addLog(`🔄 ScriptProcessor criado. Buffer: 4096`, 'info');
+                    
+                    addLog('🔗 Criando MediaStreamSource para fallback...', 'info');
+                    const source = audioContext.createMediaStreamSource(mediaStream);
+                    addLog(`🔗 MediaStreamSource criado. Channels: ${source.channelCount}`, 'info');
+                    
+                    scriptProcessor.onaudioprocess = (event) => {
+                        const inputBuffer = event.inputBuffer;
+                        const rawAudioData = inputBuffer.getChannelData(0);
+                        
+                        // Log dos primeiros dados para diagnóstico
+                        if (Math.random() < 0.01) { // 1% das vezes
+                            const sample = rawAudioData.slice(0, 5);
+                            addLog(`🔍 ScriptProcessor dados brutos: [${sample.map(v => v.toFixed(6)).join(', ')}...]`, 'info');
+                        }
+                        
+                        // Criar cópia dos dados e validar/corrigir NaN
+                        const audioData = new Float32Array(rawAudioData.length);
+                        let nanCount = 0;
+                        for (let i = 0; i < rawAudioData.length; i++) {
+                            if (isNaN(rawAudioData[i]) || !isFinite(rawAudioData[i])) {
+                                audioData[i] = 0; // Substituir NaN por silêncio
+                                nanCount++;
+                            } else {
+                                audioData[i] = rawAudioData[i];
+                            }
+                        }
+                        
+                        if (nanCount > 0) {
+                            addLog(`⚠️ ScriptProcessor: ${nanCount} valores NaN corrigidos`, 'warning');
+                        }
+                        
+                        audioSampleCount += audioData.length;
+                        const maxSample = Math.max(...audioData.map(Math.abs));
+                        maxMicLevel = Math.max(maxMicLevel, maxSample);
+                        updateStats();
+                        
+                        // Enviar via WebSocket se conectado
+                        if (websocket && websocket.readyState === WebSocket.OPEN) {
+                            sendAudioData(audioData);
+                        }
+                    };
+                    
+                    source.connect(scriptProcessor);
+                    scriptProcessor.connect(audioContext.destination);
+                    
+                    addLog('🔗 Pipeline de áudio configurado com ScriptProcessor (fallback)', 'warn');
+                }
+                
+                return true;
+                
+            } catch (error) {
+                addLog(`❌ Erro na inicialização do áudio: ${error.message}`, 'error');
+                return false;
+            }
+        }
+
+        // Função para conectar WebSocket
+        function connectWebSocket() {
+            const wsUrl = getWebSocketUrl();
+            addLog(`🌐 Conectando WebSocket: ${wsUrl}`, 'info');
+            
+            try {
+                websocket = new WebSocket(wsUrl);
+                addLog(`🔧 WebSocket criado, estado: ${websocket.readyState}`, 'info');
+                
+                // Timeout para detectar conexões que ficam pendentes
+                const connectionTimeout = setTimeout(() => {
+                    if (websocket && websocket.readyState === WebSocket.CONNECTING) {
+                        addLog('⏰ Timeout na conexão WebSocket (30s)', 'error');
+                        websocket.close();
+                    }
+                }, 30000);
+                
+                websocket.onopen = () => {
+                    clearTimeout(connectionTimeout);
+                    addLog('✅ WebSocket conectado com sucesso!', 'success');
+                    addLog(`📊 Estado final: ${websocket.readyState}`, 'success');
+                    wsMessageCount++;
+                    updateStats();
+                
+                // Configurar sessão
+                const sessionConfig = {
+                    type: 'session.update',
+                    session: {
+                        modalities: ['text', 'audio'],
+                        instructions: 'Você é Jesus Cristo. Responda com amor e sabedoria.',
+                        voice: 'alloy',
+                        input_audio_format: 'pcm16',
+                        output_audio_format: 'pcm16',
+                        input_audio_transcription: { model: 'whisper-1' },
+                        turn_detection: {
+                            type: 'server_vad',
+                            threshold: 0.5,
+                            prefix_padding_ms: 300,
+                            silence_duration_ms: 500
+                        }
+                    }
+                };
+                
+                websocket.send(JSON.stringify(sessionConfig));
+                addLog('📤 Configuração de sessão enviada', 'info');
+            };
+            
+            websocket.onmessage = (event) => {
+                wsMessageCount++;
+                updateStats();
+                
+                try {
+                    const data = JSON.parse(event.data);
+                    addLog(`📨 Recebido: ${data.type}`, 'info');
+                    
+                    if (data.type === 'error') {
+                        addLog(`❌ ERRO DETALHADO:`, 'error');
+                        addLog(`   Tipo: ${data.error?.type || 'não especificado'}`, 'error');
+                        addLog(`   Código: ${data.error?.code || 'não especificado'}`, 'error');
+                        addLog(`   Mensagem: ${data.error?.message || 'não especificado'}`, 'error');
+                        addLog(`   Detalhes: ${JSON.stringify(data.error?.details || {})}`, 'error');
+                        
+                        // Se for erro de API key, parar tentativas
+                        if (data.error?.code === 'INVALID_OPENAI_KEY') {
+                            addLog('🛑 Erro crítico: API Key inválida. Parando teste.', 'error');
+                            stopTest();
+                            return;
+                        }
+                    } else if (data.type === 'session.created') {
+                        addLog(`✅ Sessão criada: ${data.session.id}`, 'success');
+                    } else if (data.type === 'input_audio_buffer.speech_started') {
+                        addLog('🎤 Fala detectada!', 'success');
+                    } else if (data.type === 'input_audio_buffer.speech_stopped') {
+                        addLog('🎤 Fala parou', 'info');
+                    } else if (data.type === 'conversation.item.input_audio_transcription.completed') {
+                        addLog(`📝 Transcrição: "${data.transcript}"`, 'success');
+                    } else if (data.type === 'response.audio.delta') {
+                        addLog('🔊 Áudio de resposta recebido', 'info');
+                    }
+                    
+                } catch (error) {
+                    addLog(`❌ Erro ao processar mensagem: ${error.message}`, 'error');
+                    addLog(`📄 Dados brutos: ${event.data.substring(0, 200)}`, 'error');
+                }
+            };
+            
+            websocket.onerror = (error) => {
+                clearTimeout(connectionTimeout);
+                addLog(`❌ Erro WebSocket:`, 'error');
+                addLog(`   Tipo: ${error.type}`, 'error');
+                addLog(`   Target: ${error.target ? error.target.constructor.name : 'N/A'}`, 'error');
+                addLog(`   Estado WS: ${websocket ? websocket.readyState : 'N/A'}`, 'error');
+                addLog(`   URL: ${wsUrl}`, 'error');
+                
+                // Verificar se é erro de rede
+                if (error.target && error.target.readyState === WebSocket.CLOSED) {
+                    addLog('🌐 Possível erro de conectividade de rede', 'error');
+                }
+                
+                addLog(`   Detalhes completos: ${JSON.stringify(error)}`, 'error');
+                updateStatus('❌ Erro na conexão', 'disconnected');
+            };
+            
+            websocket.onclose = (event) => {
+                clearTimeout(connectionTimeout);
+                addLog(`🔌 WebSocket fechado:`, 'warn');
+                addLog(`   Código: ${event.code}`, 'warn');
+                addLog(`   Razão: ${event.reason || 'Sem razão especificada'}`, 'warn');
+                addLog(`   Foi limpo: ${event.wasClean}`, 'warn');
+                
+                // Códigos de erro comuns
+                const errorCodes = {
+                    1000: 'Fechamento normal',
+                    1001: 'Endpoint indo embora',
+                    1002: 'Erro de protocolo',
+                    1003: 'Tipo de dados não suportado',
+                    1006: 'Fechamento anormal (sem close frame)',
+                    1007: 'Dados inválidos',
+                    1008: 'Violação de política',
+                    1009: 'Mensagem muito grande',
+                    1011: 'Erro interno do servidor',
+                    1015: 'Falha no handshake TLS'
+                };
+                
+                if (errorCodes[event.code]) {
+                    addLog(`   Significado: ${errorCodes[event.code]}`, 'warn');
+                }
+                
+                updateStatus('❌ WebSocket desconectado', 'disconnected');
+             };
+             
+             } catch (error) {
+                 addLog(`💥 Erro ao criar WebSocket:`, 'error');
+                 addLog(`   Erro: ${error.message}`, 'error');
+                 addLog(`   Stack: ${error.stack}`, 'error');
+                 updateStatus('❌ Falha ao criar WebSocket', 'disconnected');
+             }
+         }
+
+        // Função para enviar dados de áudio
+        function sendAudioData(audioData) {
+            if (!websocket || websocket.readyState !== WebSocket.OPEN) {
+                addLog('⚠️ WebSocket não está aberto para envio de áudio', 'warning');
+                return;
+            }
+            
+            // Verificar se há dados válidos
+            if (!audioData || audioData.length === 0) {
+                addLog('⚠️ Dados de áudio vazios recebidos', 'warning');
+                return;
+            }
+            
+            // Verificar e corrigir valores NaN
+            let nanCount = 0;
+            let validSamples = 0;
+            for (let i = 0; i < audioData.length; i++) {
+                if (isNaN(audioData[i]) || !isFinite(audioData[i])) {
+                    audioData[i] = 0; // Substituir NaN por silêncio
+                    nanCount++;
+                } else {
+                    validSamples++;
+                }
+            }
+            
+            if (nanCount > 0) {
+                addLog(`⚠️ Detectados ${nanCount} valores NaN/Infinito, corrigidos para 0`, 'warning');
+            }
+            
+            if (validSamples === 0) {
+                addLog('❌ Todos os valores são NaN/Infinito, ignorando chunk', 'error');
+                return;
+            }
+            
+            addLog(`🎵 Processando ${audioData.length} amostras (${validSamples} válidas, ${nanCount} corrigidas)`, 'info');
+            
+            try {
+                // Verificar nível de áudio (evitar silêncio)
+                let sum = 0;
+                let maxSample = 0;
+                for (let i = 0; i < audioData.length; i++) {
+                    const abs = Math.abs(audioData[i]);
+                    sum += abs;
+                    maxSample = Math.max(maxSample, abs);
+                }
+                const avgLevel = sum / audioData.length;
+                
+                addLog(`📊 Nível médio: ${avgLevel.toFixed(6)}, Máximo: ${maxSample.toFixed(6)}, Limite: ${MIN_AUDIO_LEVEL}`, 'info');
+                
+                // Só adicionar ao buffer se houver áudio significativo
+                if (avgLevel > MIN_AUDIO_LEVEL) {
+                    // Adicionar ao buffer
+                    const beforeSize = audioBuffer.length;
+                    audioBuffer.push(...audioData);
+                    addLog(`✅ Áudio adicionado ao buffer. Antes: ${beforeSize}, Depois: ${audioBuffer.length}`, 'success');
+                } else {
+                    addLog(`🔇 Áudio muito baixo ignorado. Nível: ${avgLevel.toFixed(6)} <= ${MIN_AUDIO_LEVEL}`, 'warn');
+                    return;
+                }
+                
+                // Verificar se o buffer está cheio o suficiente para enviar
+                if (audioBuffer.length >= BUFFER_SIZE) {
+                    addLog(`📦 Buffer atingiu tamanho mínimo. Preparando envio...`, 'info');
+                    
+                    // Pegar dados do buffer
+                    const bufferData = audioBuffer.splice(0, BUFFER_SIZE);
+                    
+                    // Converter Float32 para PCM16
+                    const pcm16Data = new Int16Array(bufferData.length);
+                    for (let i = 0; i < bufferData.length; i++) {
+                        const sample = Math.max(-1, Math.min(1, bufferData[i]));
+                        pcm16Data[i] = Math.round(sample * 32767);
+                    }
+                    
+                    addLog(`🔄 Convertido para PCM16: ${pcm16Data.length} amostras`, 'info');
+                    
+                    // Converter para base64
+                    const bytes = new Uint8Array(pcm16Data.buffer);
+                    let binary = '';
+                    for (let i = 0; i < bytes.byteLength; i++) {
+                        binary += String.fromCharCode(bytes[i]);
+                    }
+                    const base64Audio = btoa(binary);
+                    
+                    addLog(`📝 Base64 gerado: ${base64Audio.length} caracteres`, 'info');
+                    
+                    // Validar se o base64 não está vazio
+                    if (base64Audio && base64Audio.length > 0) {
+                        // Enviar evento
+                        const audioEvent = {
+                            type: 'input_audio_buffer.append',
+                            audio: base64Audio
+                        };
+                        
+                        websocket.send(JSON.stringify(audioEvent));
+                        addLog(`📤 Áudio enviado com sucesso! Tamanho: ${base64Audio.length} chars`, 'success');
+                        
+                    } else {
+                        addLog(`❌ Base64 vazio detectado após conversão!`, 'error');
+                    }
+                } else {
+                    addLog(`⏳ Buffer ainda pequeno: ${audioBuffer.length}/${BUFFER_SIZE}`, 'info');
+                }
+                
+            } catch (error) {
+                addLog(`❌ Erro ao enviar áudio: ${error.message}`, 'error');
+                addLog(`🔍 Stack trace: ${error.stack}`, 'error');
+            }
+        }
+
+        // Função para iniciar teste
+        async function startTest() {
+            if (isTestRunning) return;
+            
+            isTestRunning = true;
+            startBtn.disabled = true;
+            stopBtn.disabled = false;
+            
+            updateStatus('🔄 Iniciando teste...', 'testing');
+            addLog('🚀 Iniciando teste de áudio...', 'info');
+            
+            // Resetar estatísticas e buffer
+            audioSampleCount = 0;
+            wsMessageCount = 0;
+            maxMicLevel = 0;
+            audioBuffer = []; // Limpar buffer de áudio
+            updateStats();
+            
+            // Inicializar áudio
+            const audioOk = await initializeAudio();
+            if (!audioOk) {
+                updateStatus('❌ Falha na inicialização do áudio', 'disconnected');
+                stopTest();
+                return;
+            }
+            
+            // Conectar WebSocket
+            connectWebSocket();
+            
+            updateStatus('✅ Teste em execução', 'connected');
+        }
+
+        // Função para parar teste
+        function stopTest() {
+            if (!isTestRunning) return;
+            
+            isTestRunning = false;
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+            
+            addLog('⏹️ Parando teste...', 'info');
+            
+            // Limpar buffer de áudio
+            audioBuffer = [];
+            
+            // Fechar WebSocket
+            if (websocket) {
+                websocket.close();
+                websocket = null;
+            }
+            
+            // Parar áudio
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(track => track.stop());
+                mediaStream = null;
+            }
+            
+            if (audioWorkletNode) {
+                audioWorkletNode.disconnect();
+                audioWorkletNode = null;
+            }
+            
+            if (audioContext) {
+                audioContext.close();
+                audioContext = null;
+            }
+            
+            updateStatus('⏹️ Teste parado', 'disconnected');
+            addLog('✅ Teste finalizado', 'success');
+        }
+
+        // Função para limpar logs
+        function clearLogs() {
+            logsEl.innerHTML = '';
+            addLog('🗑️ Logs limpos', 'info');
+        }
+
+        // Função específica para forçar áudio no Android (função global)
+        window.forceAndroidAudio = async function() {
+            addLog('🔧 FORÇANDO inicialização de áudio para Android...', 'info');
+            addLog('📱 Esta ação vai solicitar permissão do microfone AGORA!', 'warning');
+            
+            try {
+                // Fechar contexto existente se houver
+                if (audioContext) {
+                    await audioContext.close();
+                    addLog('🔄 Contexto de áudio anterior fechado', 'info');
+                }
+                
+                // PASSO 1: Criar novo contexto otimizado para Android
+                audioContext = new (window.AudioContext || window.webkitAudioContext)({
+                    sampleRate: 48000,
+                    latencyHint: 'interactive'
+                });
+                
+                addLog(`🎵 Novo AudioContext criado - Estado: ${audioContext.state}, Sample Rate: ${audioContext.sampleRate}Hz`, 'success');
+                
+                // PASSO 2: Forçar resume do contexto com som audível ANTES do getUserMedia
+                if (audioContext.state === 'suspended') {
+                    addLog('🔊 Resumindo contexto com oscilador audível...', 'info');
+                    
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    
+                    // Som audível para "acordar" o contexto
+                    gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                    oscillator.frequency.setValueAtTime(440, audioContext.currentTime);
+                    
+                    oscillator.start();
+                    oscillator.stop(audioContext.currentTime + 0.2);
+                    
+                    await audioContext.resume();
+                    addLog(`✅ Contexto resumido - Estado: ${audioContext.state}`, 'success');
+                }
+                
+                // PASSO 3: Solicitar permissão do microfone com múltiplas tentativas
+                let stream = null;
+                let attempts = 0;
+                const maxAttempts = 3;
+                
+                while (!stream && attempts < maxAttempts) {
+                    attempts++;
+                    addLog(`🎤 Tentativa ${attempts}/${maxAttempts} - Solicitando permissão do microfone...`, 'info');
+                    
+                    try {
+                        stream = await navigator.mediaDevices.getUserMedia({ 
+                            audio: { 
+                                echoCancellation: false,
+                                noiseSuppression: false,
+                                autoGainControl: false,
+                                sampleRate: 48000,
+                                channelCount: 1
+                            } 
+                        });
+                        
+                        addLog(`✅ Permissão concedida na tentativa ${attempts}!`, 'success');
+                        
+                        // Verificar se o stream é válido
+                        const tracks = stream.getAudioTracks();
+                        if (tracks.length > 0) {
+                            addLog(`🎵 Stream válido com ${tracks.length} track(s) de áudio`, 'success');
+                            addLog(`📊 Track info: ${JSON.stringify(tracks[0].getSettings())}`, 'info');
+                        }
+                        
+                    } catch (error) {
+                        addLog(`❌ Tentativa ${attempts} falhou: ${error.message}`, 'error');
+                        
+                        if (error.name === 'NotAllowedError') {
+                            addLog('🚫 PERMISSÃO NEGADA! Clique em "Permitir" quando aparecer o popup!', 'error');
+                        } else if (error.name === 'NotFoundError') {
+                            addLog('🎤 Microfone não encontrado!', 'error');
+                            break; // Não adianta tentar novamente
+                        }
+                        
+                        // Aguardar um pouco antes da próxima tentativa
+                        if (attempts < maxAttempts) {
+                            addLog(`⏳ Aguardando 1 segundo antes da próxima tentativa...`, 'info');
+                            await new Promise(resolve => setTimeout(resolve, 1000));
+                        }
+                    }
+                }
+                
+                if (!stream) {
+                    throw new Error(`Falha ao obter permissão do microfone após ${maxAttempts} tentativas`);
+                }
+                
+                // PASSO 4: Garantir que o contexto ainda está ativo
+                if (audioContext.state === 'suspended') {
+                    addLog('🔄 Resumindo contexto novamente após obter stream...', 'info');
+                    await audioContext.resume();
+                }
+                
+                addLog(`🎯 Estado final do AudioContext: ${audioContext.state}`, 'success');
+                
+                // PASSO 5: Fechar o stream de teste e reiniciar captura normal
+                stream.getTracks().forEach(track => track.stop());
+                addLog('🔄 Stream de teste fechado, iniciando captura normal...', 'info');
+                
+                // Reiniciar captura de áudio normal
+                await initializeAudio();
+                
+            } catch (error) {
+                addLog(`❌ ERRO CRÍTICO ao forçar áudio Android: ${error.message}`, 'error');
+                addLog('💡 SOLUÇÃO: Vá em Configurações do Android > Apps > Chrome > Permissões > Microfone > Permitir', 'warning');
+                addLog('🔄 Ou tente recarregar a página e permitir o microfone quando solicitado', 'warning');
+            }
+        }
+
+        // Event listeners
+        startBtn.addEventListener('click', startTest);
+        stopBtn.addEventListener('click', stopTest);
+        clearBtn.addEventListener('click', clearLogs);
+        
+        // Adicionar listener para o botão de verificar permissões
+        const checkPermissionsBtn = document.getElementById('checkPermissions');
+        if (checkPermissionsBtn) {
+            checkPermissionsBtn.addEventListener('click', window.checkMicrophonePermissions);
+        }
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', () => {
+            addLog('📱 Página de debug carregada', 'info');
+            showDeviceInfo();
+        });
+    </script>
+</body>
+</html>

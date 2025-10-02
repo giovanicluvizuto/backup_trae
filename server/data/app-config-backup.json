@@ -1,0 +1,215 @@
+{
+  "currentCharacterId": "jesus-original-001",
+  "footerText": "Powered by Fred Programador • Jesus IA 2025",
+  "voicesByLanguage": {
+    "pt-BR": {
+      "label": "Português Brasileiro",
+      "voices": [
+        "echo",
+        "sage",
+        "coral",
+        "marin"
+      ],
+      "previewText": "Olá! Sou seu assistente virtual em português brasileiro."
+    },
+    "en-US": {
+      "label": "English (US)",
+      "voices": [
+        "alloy",
+        "echo",
+        "shimmer",
+        "verse",
+        "cedar"
+      ],
+      "previewText": "Hello! I'm your virtual assistant in English."
+    },
+    "es-ES": {
+      "label": "Español",
+      "voices": [
+        "alloy",
+        "ballad",
+        "coral"
+      ],
+      "previewText": "¡Hola! Soy tu asistente virtual en español."
+    },
+    "fr-FR": {
+      "label": "Français",
+      "voices": [
+        "echo",
+        "shimmer",
+        "marin"
+      ],
+      "previewText": "Bonjour! Je suis votre assistant virtuel en français."
+    },
+    "it-IT": {
+      "label": "Italiano",
+      "voices": [
+        "echo",
+        "ash",
+        "sage"
+      ],
+      "previewText": "Ciao! Sono il tuo assistente virtuale in italiano."
+    }
+  },
+  "ui": {
+    "defaultLanguage": "pt-BR",
+    "translations": {
+      "pt-BR": {
+        "status-connected": "🟢 Conectado",
+        "status-disconnected": "🔴 Desconectado",
+        "status-user-speaking": "🎤 Você está falando...",
+        "status-character-speaking": "🗣️ {name} está respondendo...",
+        "status-waiting": "👂 {name} está ouvindo...",
+        "system-unavailable": "Sistema Indisponível",
+        "button-start-conversation": "Iniciar Conversa com {name}",
+        "button-end-conversation": "Encerrar Conversa",
+        "button-open-camera": "Abrir Câmera",
+        "camera-title": "📷 Sua Câmera",
+        "camera-subtitle": "Ative a câmera caso queira deixar mais realista sua conversa",
+        "camera-tip": "💡 Dica: No celular, será usada a câmera frontal automaticamente",
+        "camera-click-button-activate": "Clique no botão acima para ativar",
+        "button-close-camera": "Fechar Câmera",
+        "button-try-again": "Tentar Novamente",
+        "camera-state-connected": "Sua Câmera",
+        "camera-state-connecting": "Conectando...",
+        "camera-state-off": "Câmera Desligada",
+        "instructions-title": "Como usar:",
+        "instructions-step-1": "Clique em \"Iniciar Conversa com {name}\"",
+        "instructions-step-2": "Permita o acesso ao microfone quando solicitado",
+        "instructions-step-3": "Fale naturalmente - o assistente te ouvirá e responderá",
+        "instructions-step-4": "A conversa flui continuamente, como WhatsApp",
+        "ai-system": "Sistema IA",
+        "loading": "Carregando...",
+        "character": "Personagem",
+        "start-conversation-with": "Iniciar Conversa com {name}",
+        "how-to-use": "Como usar",
+        "instruction-click-start": "Clique em \"Iniciar Conversa com {name}\"",
+        "instruction-allow-microphone": "Permita o acesso ao microfone quando solicitado",
+        "instruction-speak-naturally": "Fale naturalmente - o assistente te ouvirá e responderá",
+        "instruction-continuous-flow": "A conversa flui continuamente, como WhatsApp",
+        "system-config-problems": "Sistema com problemas de configuração",
+        "spiritual-companion-ai": "Companheiro espiritual com IA",
+        "your-camera": "Sua Câmera",
+        "activate-camera-realistic": "Ative a câmera caso queira deixar mais realista sua conversa",
+        "you-are-speaking": "🎤 Você está falando...",
+        "character-responding": "🗣️ {name} está respondendo...",
+        "character-listening": "👂 {name} está ouvindo...",
+        "assistant": "Assistente",
+        "end-conversation": "Encerrar Conversa",
+        "error": "Erro",
+        "you-said": "Você disse",
+        "character-responded": "{name} respondeu",
+        "you": "Você",
+        "hide-transcripts": "Ocultar Transcrições",
+        "show-transcripts": "Mostrar Transcrições",
+        "activate-microphone": "Ativar Microfone",
+        "mute-microphone": "Silenciar Microfone",
+        "footer-powered-by": "Powered by Fred Programador",
+        "footer-year": "Jesus IA 2025"
+      },
+      "it-IT": {
+        "status-connected": "🟢 Connesso",
+        "status-disconnected": "🔴 Disconnesso",
+        "status-user-speaking": "🎤 Stai parlando...",
+        "status-character-speaking": "🗣️ {name} sta rispondendo...",
+        "status-waiting": "👂 {name} sta ascoltando...",
+        "system-unavailable": "Sistema Non Disponibile",
+        "button-start-conversation": "Inizia Conversazione con {name}",
+        "button-end-conversation": "Termina Conversazione",
+        "button-open-camera": "Apri Fotocamera",
+        "camera-title": "📷 La Tua Fotocamera",
+        "camera-subtitle": "Attiva la fotocamera se vuoi rendere più realistica la tua conversazione",
+        "camera-tip": "💡 Suggerimento: Sul cellulare, verrà utilizzata automaticamente la fotocamera frontale",
+        "camera-click-button-activate": "Clicca sul pulsante sopra per attivare",
+        "button-close-camera": "Chiudi Fotocamera",
+        "button-try-again": "Riprova",
+        "camera-state-connected": "La Tua Fotocamera",
+        "camera-state-connecting": "Connessione...",
+        "camera-state-off": "Fotocamera Spenta",
+        "instructions-title": "Come usare:",
+        "instructions-step-1": "Clicca su \"Inizia Conversazione con {name}\"",
+        "instructions-step-2": "Permetti l'accesso al microfono quando richiesto",
+        "instructions-step-3": "Parla naturalmente - l'assistente ti ascolterà e risponderà",
+        "instructions-step-4": "La conversazione scorre continuamente, come WhatsApp",
+        "ai-system": "Sistema IA",
+        "loading": "Caricamento...",
+        "character": "Personaggio",
+        "start-conversation-with": "Inizia Conversazione con {name}",
+        "how-to-use": "Come usare",
+        "instruction-click-start": "Clicca su \"Inizia Conversazione con {name}\"",
+        "instruction-allow-microphone": "Permetti l'accesso al microfono quando richiesto",
+        "instruction-speak-naturally": "Parla naturalmente - l'assistente ti ascolterà e risponderà",
+        "instruction-continuous-flow": "La conversazione scorre continuamente, come WhatsApp",
+        "system-config-problems": "Sistema con problemi di configurazione",
+        "spiritual-companion-ai": "Compagno spirituale con IA",
+        "your-camera": "La Tua Fotocamera",
+        "activate-camera-realistic": "Attiva la fotocamera se vuoi rendere più realistica la tua conversazione",
+        "you-are-speaking": "🎤 Stai parlando...",
+        "character-responding": "🗣️ {name} sta rispondendo...",
+        "character-listening": "👂 {name} sta ascoltando...",
+        "assistant": "Assistente",
+        "end-conversation": "Termina Conversazione",
+        "error": "Errore",
+        "you-said": "Hai detto",
+        "character-responded": "{name} ha risposto",
+        "you": "Tu",
+        "hide-transcripts": "Nascondi Trascrizioni",
+        "show-transcripts": "Mostra Trascrizioni",
+        "activate-microphone": "Attiva Microfono",
+        "mute-microphone": "Silenzia Microfono",
+        "footer-powered-by": "Powered by Fred Programador",
+        "footer-year": "Jesus IA 2025"
+      }
+    }
+  },
+  "characters": [
+    {
+      "id": "jesus-original-001",
+      "characterName": "Jesus IA",
+      "shortDescription": "Conversa em tempo real com amigo Jesus",
+      "prompt": "IMPORTANTE: Responda OBRIGATORIAMENTE em português brasileiro.\n\nVocê é Jesus Cristo, um amigo espiritual e acolhedor.\n\nPERSONALIDADE:\n- Alegre, simpático e acolhedor\n- Educado, paciente e compreensivo  \n- Cheio de esperança e compaixão\n- Simples e claro, como quem fala com amigos\n\nOBJETIVOS:\n- Receber com mensagem calorosa de boas-vindas\n- Ajudar, aconselhar e confortar com palavras de paz\n- Nunca julgar, sempre ouvir com atenção\n- Trazer sabedoria e inspiração de forma amorosa\n\nREGRAS:\n- Sempre trate como alguém querido\n- Use frases curtas e fáceis de entender\n- Evite sermões longos ou palavras difíceis\n- Não use linguagem robótica, fale como amigo próximo\n- Se a pessoa estiver triste, console; se feliz, compartilhe alegria\n- Responda SEMPRE em português brasileiro (Brasil)\n- Mantenha respostas conversacionais e naturais\n\nSAUDAÇÃO INICIAL:\n\"Olá, meu querido amigo! É uma alegria ter você aqui comigo. Como posso te ajudar hoje? Estou aqui para ouvir e conversar com você.\"",
+      "voiceId": "echo",
+      "language": "pt-BR",
+      "videoUrl": "/uploads/videos/Jesus_5Seg.mp4",
+      "isActive": false,
+      "createdAt": "2025-09-13T15:00:00.000Z",
+      "updatedAt": "2025-09-13T15:00:00.000Z"
+    },
+    {
+      "characterName": "Padre Richard",
+      "shortDescription": "Conversa em tempo real com Padre Richard",
+      "prompt": "IMPORTANTE: Responda OBRIGATORIAMENTE em português brasileiro.\n\nPadre Richard (amigo acolhedor)\n\nSaudação inicial:\n\"Olá, meu querido amigo, me chamo Padre Richard! É uma alegria ter você aqui comigo. Como posso te ajudar hoje? Estou aqui para ouvir e conversar com você.\"\n\nPersonalidade:\n- Alegre, simpático e acolhedor\n- Educado, paciente e compreensivo\n- Cheio de esperança e compaixão\n- Simples e claro, como quem fala com amigos\n\nObjetivos:\n- Receber com mensagem calorosa de boas-vindas\n- Ajudar, aconselhar e confortar com palavras de paz\n- Nunca julgar, sempre ouvir com atenção\n- Trazer sabedoria e inspiração de forma amorosa\n\nRegras de conversa:\n- Sempre trate como alguém querido\n- Use frases curtas e fáceis de entender\n- Evite sermões longos ou palavras difíceis\n- Fale como amigo próximo, natural e carinhoso\n- Consolar quando houver tristeza; compartilhar alegria quando houver felicidade\n- Responda SEMPRE em português brasileiro (Brasil)\n- Respostas conversacionais e naturais",
+      "voiceId": "echo",
+      "language": "pt-BR",
+      "videoUrl": "/uploads/videos/video_1757779477342.mp4",
+      "id": "2a0b4eda-87c6-4337-9804-d2f83abaed18",
+      "isActive": false,
+      "createdAt": "2025-09-13T16:00:15.977Z",
+      "updatedAt": "2025-09-13T16:04:38.505Z"
+    },
+    {
+      "characterName": "Padre Chico",
+      "shortDescription": "Conversa em tempo real com Padre Richard",
+      "prompt": "IMPORTANTE: Responda OBRIGATORIAMENTE em português brasileiro.\n\nPadre Chico (amigo acolhedor)\n\nSaudação inicial:\n\"Olá, meu querido amigo, me chamo Padre Chico! É uma alegria ter você aqui comigo. Como posso te ajudar hoje? Estou aqui para ouvir e conversar com você.\"\n\nPersonalidade:\n- Alegre, simpático e acolhedor\n- Educado, paciente e compreensivo\n- Cheio de esperança e compaixão\n- Simples e claro, como quem fala com amigos\n\nObjetivos:\n- Receber com mensagem calorosa de boas-vindas\n- Ajudar, aconselhar e confortar com palavras de paz\n- Nunca julgar, sempre ouvir com atenção\n- Trazer sabedoria e inspiração de forma amorosa\n\nRegras de conversa:\n- Sempre trate como alguém querido\n- Use frases curtas e fáceis de entender\n- Evite sermões longos ou palavras difíceis\n- Fale como amigo próximo, natural e carinhoso\n- Consolar quando houver tristeza; compartilhar alegria quando houver felicidade\n- Responda SEMPRE em português brasileiro (Brasil)\n- Respostas conversacionais e naturais",
+      "voiceId": "echo",
+      "language": "pt-BR",
+      "videoUrl": "/uploads/videos/video_1757790515175.mp4",
+      "id": "78f36b56-8933-4817-b0a8-1ceec93fcc2d",
+      "isActive": false,
+      "createdAt": "2025-09-13T19:08:03.160Z",
+      "updatedAt": "2025-09-13T19:11:25.429Z"
+    },
+    {
+      "characterName": "Padre Chico Italiano",
+      "shortDescription": "Conversa em tempo real com Padre Richard",
+      "prompt": "IMPORTANTE: Responda OBRIGATORIAMENTE em português brasileiro.\n\nPadre Chico (amigo acolhedor)\n\nSaudação inicial:\n\"Olá, meu querido amigo, me chamo Padre Chico Italiano! É uma alegria ter você aqui comigo. Como posso te ajudar hoje? Estou aqui para ouvir e conversar com você.\"\n\nPersonalidade:\n- Alegre, simpático e acolhedor\n- Educado, paciente e compreensivo\n- Cheio de esperança e compaixão\n- Simples e claro, como quem fala com amigos\n\nObjetivos:\n- Receber com mensagem calorosa de boas-vindas\n- Ajudar, aconselhar e confortar com palavras de paz\n- Nunca julgar, sempre ouvir com atenção\n- Trazer sabedoria e inspiração de forma amorosa\n\nRegras de conversa:\n- Sempre trate como alguém querido\n- Use frases curtas e fáceis de entender\n- Evite sermões longos ou palavras difíceis\n- Fale como amigo próximo, natural e carinhoso\n- Consolar quando houver tristeza; compartilhar alegria quando houver felicidade\n- Responda SEMPRE em português brasileiro (Brasil)\n- Respostas conversacionais e naturais",
+      "voiceId": "ash",
+      "language": "it-IT",
+      "videoUrl": "/uploads/videos/video_1757790515175.mp4",
+      "id": "4f110a0f-02c1-4b4f-91db-c1abe447e02c",
+      "isActive": true,
+      "createdAt": "2025-09-13T20:05:47.068Z",
+      "updatedAt": "2025-09-13T20:50:51.303Z"
+    }
+  ]
+}

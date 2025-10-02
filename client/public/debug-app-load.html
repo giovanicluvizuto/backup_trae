@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug App Load - Jesus IA</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .debug-panel {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 15px 0;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .status {
+            padding: 10px;
+            border-radius: 8px;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+        .success { background: rgba(76, 175, 80, 0.3); border-left: 4px solid #4CAF50; }
+        .error { background: rgba(244, 67, 54, 0.3); border-left: 4px solid #f44336; }
+        .warning { background: rgba(255, 152, 0, 0.3); border-left: 4px solid #ff9800; }
+        .info { background: rgba(33, 150, 243, 0.3); border-left: 4px solid #2196F3; }
+        .loading { background: rgba(156, 39, 176, 0.3); border-left: 4px solid #9c27b0; }
+        
+        button {
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 8px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        button:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        pre {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+        
+        .step {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .step.current {
+            background: rgba(33, 150, 243, 0.3);
+            border-left: 4px solid #2196F3;
+        }
+        
+        .step.completed {
+            background: rgba(76, 175, 80, 0.3);
+            border-left: 4px solid #4CAF50;
+        }
+        
+        .step.failed {
+            background: rgba(244, 67, 54, 0.3);
+            border-left: 4px solid #f44336;
+        }
+        
+        .logs {
+            max-height: 400px;
+            overflow-y: auto;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+        
+        .log-entry {
+            margin: 5px 0;
+            padding: 5px;
+            border-radius: 4px;
+        }
+        
+        .log-info { background: rgba(33, 150, 243, 0.2); }
+        .log-success { background: rgba(76, 175, 80, 0.2); }
+        .log-error { background: rgba(244, 67, 54, 0.2); }
+        .log-warning { background: rgba(255, 152, 0, 0.2); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Debug App Load - Jesus IA</h1>
+        
+        <div class="debug-panel">
+            <h2>📱 Informações do Ambiente</h2>
+            <div id="environment-info"></div>
+        </div>
+
+        <div class="debug-panel">
+            <h2>🚀 Simulação de Carregamento da App</h2>
+            <button onclick="startAppLoadSimulation()" id="startBtn">
+                Iniciar Simulação Completa
+            </button>
+            <div id="load-steps"></div>
+        </div>
+
+        <div class="debug-panel">
+            <h2>📋 Logs de Debug</h2>
+            <button onclick="clearLogs()">Limpar Logs</button>
+            <div id="debug-logs" class="logs"></div>
+        </div>
+    </div>
+
+    <script>
+        let logs = [];
+        let currentStep = 0;
+        
+        const steps = [
+            { name: 'Detectar Ambiente', action: detectEnvironment },
+            { name: 'Configurar Android Fixes', action: configureAndroidFixes },
+            { name: 'Configurar WebSocket', action: configureWebSocket },
+            { name: 'Testar API Health', action: testApiHealth },
+            { name: 'Carregar Settings Públicas', action: loadPublicSettings },
+            { name: 'Carregar Traduções', action: loadTranslations },
+            { name: 'Carregar Personagens', action: loadCharacters },
+            { name: 'Testar WebSocket Connection', action: testWebSocketConnection },
+            { name: 'Simular Inicialização React', action: simulateReactInit }
+        ];
+
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = { timestamp, message, type };
+            logs.push(logEntry);
+            
+            const logsDiv = document.getElementById('debug-logs');
+            const logElement = document.createElement('div');
+            logElement.className = `log-entry log-${type}`;
+            logElement.innerHTML = `<strong>[${timestamp}]</strong> ${message}`;
+            logsDiv.appendChild(logElement);
+            logsDiv.scrollTop = logsDiv.scrollHeight;
+            
+            console.log(`[${type.toUpperCase()}] ${message}`);
+        }
+
+        function clearLogs() {
+            logs = [];
+            document.getElementById('debug-logs').innerHTML = '';
+        }
+
+        function updateStepStatus(stepIndex, status) {
+            const stepElement = document.getElementById(`step-${stepIndex}`);
+            if (stepElement) {
+                stepElement.className = `step ${status}`;
+                const statusIcon = status === 'completed' ? '✅' : 
+                                 status === 'failed' ? '❌' : 
+                                 status === 'current' ? '🔄' : '⏳';
+                stepElement.innerHTML = `${statusIcon} ${steps[stepIndex].name}`;
+            }
+        }
+
+        function showEnvironmentInfo() {
+            const info = {
+                'URL': window.location.href,
+                'Hostname': window.location.hostname,
+                'Protocol': window.location.protocol,
+                'Port': window.location.port || 'padrão',
+                'User Agent': navigator.userAgent,
+                'É Mobile': /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ? '✅' : '❌',
+                'É Android': /Android/i.test(navigator.userAgent) ? '✅' : '❌',
+                'É Ngrok': isNgrok() ? '✅' : '❌',
+                'Online': navigator.onLine ? '✅' : '❌'
+            };
+
+            const html = Object.entries(info).map(([key, value]) => 
+                `<div><strong>${key}:</strong> ${value}</div>`
+            ).join('');
+            document.getElementById('environment-info').innerHTML = html;
+        }
+
+        // Funções de detecção (simulando as do projeto)
+        function isNgrok() {
+            return window.location.hostname.includes('ngrok') || 
+                   window.location.hostname.includes('ngrok-free.dev');
+        }
+
+        function isAndroid() {
+            return /Android/i.test(navigator.userAgent);
+        }
+
+        function getApiUrl() {
+            if (isNgrok()) {
+                return window.location.origin;
+            }
+            if (isAndroid()) {
+                return 'http://192.168.0.2:3001';
+            }
+            return 'http://localhost:3001';
+        }
+
+        function getWebSocketUrl() {
+            if (isNgrok()) {
+                return window.location.origin.replace('https:', 'wss:').replace('http:', 'ws:') + '/api/realtime';
+            }
+            if (isAndroid()) {
+                return 'ws://192.168.0.2:3001/api/realtime';
+            }
+            return 'ws://localhost:3001/api/realtime';
+        }
+
+        // Funções de teste (simulando o comportamento da app)
+        async function detectEnvironment() {
+            log('🔍 Detectando ambiente...', 'info');
+            
+            const env = {
+                isNgrok: isNgrok(),
+                isAndroid: isAndroid(),
+                apiUrl: getApiUrl(),
+                wsUrl: getWebSocketUrl(),
+                hostname: window.location.hostname,
+                protocol: window.location.protocol
+            };
+            
+            log(`Ambiente detectado: ${JSON.stringify(env, null, 2)}`, 'success');
+            return env;
+        }
+
+        async function configureAndroidFixes() {
+            log('⚙️ Configurando Android Fixes...', 'info');
+            
+            // Simular configuração do AndroidFixes
+            const config = {
+                forceHTTP: isAndroid() && !isNgrok(),
+                enableWebSpeechFallback: isAndroid(),
+                useLocalAPI: isAndroid() && !isNgrok(),
+                disableSSL: false
+            };
+            
+            log(`Android Fixes configurado: ${JSON.stringify(config, null, 2)}`, 'success');
+            return config;
+        }
+
+        async function configureWebSocket() {
+            log('🔌 Configurando WebSocket...', 'info');
+            
+            const wsConfig = {
+                url: getWebSocketUrl(),
+                protocols: [],
+                options: {
+                    maxReconnectAttempts: 5,
+                    reconnectInterval: 1000
+                }
+            };
+            
+            log(`WebSocket configurado: ${JSON.stringify(wsConfig, null, 2)}`, 'success');
+            return wsConfig;
+        }
+
+        async function testApiHealth() {
+            log('🏥 Testando API Health...', 'info');
+            
+            try {
+                const url = `${getApiUrl()}/api/health`;
+                const response = await fetch(url, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                log(`✅ API Health OK: ${JSON.stringify(data)}`, 'success');
+                return data;
+            } catch (error) {
+                log(`❌ API Health falhou: ${error.message}`, 'error');
+                throw error;
+            }
+        }
+
+        async function loadPublicSettings() {
+            log('⚙️ Carregando Settings Públicas...', 'info');
+            
+            try {
+                const url = `${getApiUrl()}/api/settings/public`;
+                const response = await fetch(url, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                log(`✅ Settings carregadas: ${Object.keys(data).length} propriedades`, 'success');
+                return data;
+            } catch (error) {
+                log(`❌ Falha ao carregar settings: ${error.message}`, 'error');
+                throw error;
+            }
+        }
+
+        async function loadTranslations() {
+            log('🌐 Carregando Traduções...', 'info');
+            
+            try {
+                const url = `${getApiUrl()}/api/i18n?lang=pt-BR`;
+                const response = await fetch(url, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'Cache-Control': 'no-cache'
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                const translationsCount = Object.keys(data.translations || {}).length;
+                log(`✅ Traduções carregadas: ${translationsCount} entradas`, 'success');
+                return data;
+            } catch (error) {
+                log(`❌ Falha ao carregar traduções: ${error.message}`, 'error');
+                throw error;
+            }
+        }
+
+        async function loadCharacters() {
+            log('👥 Carregando Personagens...', 'info');
+            
+            try {
+                const url = `${getApiUrl()}/api/characters`;
+                const response = await fetch(url, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                log(`✅ Personagens carregados: ${data.length} personagens`, 'success');
+                return data;
+            } catch (error) {
+                log(`❌ Falha ao carregar personagens: ${error.message}`, 'error');
+                throw error;
+            }
+        }
+
+        async function testWebSocketConnection() {
+            log('🔌 Testando Conexão WebSocket...', 'info');
+            
+            return new Promise((resolve, reject) => {
+                const wsUrl = getWebSocketUrl();
+                
+                try {
+                    const ws = new WebSocket(wsUrl);
+                    let resolved = false;
+
+                    const timeout = setTimeout(() => {
+                        if (!resolved) {
+                            resolved = true;
+                            ws.close();
+                            const error = new Error('WebSocket connection timeout');
+                            log(`⏰ WebSocket timeout: ${wsUrl}`, 'warning');
+                            reject(error);
+                        }
+                    }, 5000);
+
+                    ws.onopen = () => {
+                        if (!resolved) {
+                            resolved = true;
+                            clearTimeout(timeout);
+                            ws.close();
+                            log(`✅ WebSocket conectado: ${wsUrl}`, 'success');
+                            resolve({ status: 'connected', url: wsUrl });
+                        }
+                    };
+
+                    ws.onerror = (error) => {
+                        if (!resolved) {
+                            resolved = true;
+                            clearTimeout(timeout);
+                            log(`❌ WebSocket erro: ${wsUrl}`, 'error');
+                            reject(new Error('WebSocket connection failed'));
+                        }
+                    };
+
+                    ws.onclose = (event) => {
+                        if (!resolved) {
+                            resolved = true;
+                            clearTimeout(timeout);
+                            log(`❌ WebSocket fechado: ${event.code} ${event.reason}`, 'error');
+                            reject(new Error(`WebSocket closed: ${event.code} ${event.reason}`));
+                        }
+                    };
+
+                } catch (error) {
+                    log(`❌ WebSocket exception: ${error.message}`, 'error');
+                    reject(error);
+                }
+            });
+        }
+
+        async function simulateReactInit() {
+            log('⚛️ Simulando Inicialização React...', 'info');
+            
+            // Simular carregamento de componentes
+            const components = [
+                'QueryClientProvider',
+                'I18nProvider', 
+                'TooltipProvider',
+                'Router',
+                'JesusRealtimePage'
+            ];
+            
+            for (const component of components) {
+                await new Promise(resolve => setTimeout(resolve, 200));
+                log(`📦 Carregando ${component}...`, 'info');
+            }
+            
+            log(`✅ React App inicializada com sucesso!`, 'success');
+            return { status: 'initialized', components };
+        }
+
+        async function startAppLoadSimulation() {
+            const startBtn = document.getElementById('startBtn');
+            startBtn.disabled = true;
+            startBtn.textContent = 'Executando...';
+            
+            clearLogs();
+            currentStep = 0;
+            
+            // Criar elementos dos steps
+            const stepsDiv = document.getElementById('load-steps');
+            stepsDiv.innerHTML = steps.map((step, index) => 
+                `<div id="step-${index}" class="step">⏳ ${step.name}</div>`
+            ).join('');
+            
+            log('🚀 Iniciando simulação de carregamento da aplicação...', 'info');
+            
+            for (let i = 0; i < steps.length; i++) {
+                currentStep = i;
+                updateStepStatus(i, 'current');
+                
+                try {
+                    const result = await steps[i].action();
+                    updateStepStatus(i, 'completed');
+                    log(`✅ Step ${i + 1}/${steps.length} concluído: ${steps[i].name}`, 'success');
+                } catch (error) {
+                    updateStepStatus(i, 'failed');
+                    log(`❌ Step ${i + 1}/${steps.length} falhou: ${steps[i].name} - ${error.message}`, 'error');
+                    
+                    // Continuar mesmo com erro para ver todos os problemas
+                    continue;
+                }
+                
+                // Pequena pausa entre steps
+                await new Promise(resolve => setTimeout(resolve, 500));
+            }
+            
+            log('🏁 Simulação de carregamento concluída!', 'info');
+            startBtn.disabled = false;
+            startBtn.textContent = 'Iniciar Simulação Completa';
+        }
+
+        // Inicialização
+        window.onload = () => {
+            showEnvironmentInfo();
+            
+            if (isNgrok()) {
+                log('🌐 Detectado acesso via ngrok - executando simulação automática...', 'info');
+                setTimeout(() => {
+                    startAppLoadSimulation();
+                }, 2000);
+            }
+        };
+    </script>
+</body>
+</html>

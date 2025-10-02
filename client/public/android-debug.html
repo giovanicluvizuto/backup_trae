@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🤖 Debug Android - Jesus IA</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #1a1a1a;
+            color: #fff;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+        }
+        .section {
+            background: #2a2a2a;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border-left: 4px solid #4CAF50;
+        }
+        .error {
+            border-left-color: #f44336;
+            background: #3a1a1a;
+        }
+        .warning {
+            border-left-color: #ff9800;
+            background: #3a2a1a;
+        }
+        .info {
+            border-left-color: #2196F3;
+            background: #1a2a3a;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 15px 20px;
+            margin: 10px 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+            max-width: 300px;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        button:disabled {
+            background: #666;
+            cursor: not-allowed;
+        }
+        .log {
+            background: #000;
+            color: #0f0;
+            padding: 10px;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            margin: 10px 0;
+        }
+        .status {
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .status.success { background: #1b5e20; }
+        .status.error { background: #b71c1c; }
+        .status.warning { background: #e65100; }
+        .status.info { background: #0d47a1; }
+        h1, h2 { color: #4CAF50; }
+        .device-info {
+            background: #333;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 Debug Android - Jesus IA</h1>
+        
+        <div class="section info">
+            <h2>📱 Informações do Dispositivo</h2>
+            <div id="deviceInfo" class="device-info">Carregando...</div>
+        </div>
+
+        <div class="section">
+            <h2>🔧 Testes de Compatibilidade</h2>
+            <button onclick="testBrowserSupport()">1️⃣ Testar Suporte do Navegador</button>
+            <button onclick="testWebSpeechAPI()">2️⃣ Testar Web Speech API</button>
+            <button onclick="testSpeechRecognition()">3️⃣ Testar Speech Recognition</button>
+            <button onclick="testSpeechSynthesis()">4️⃣ Testar Speech Synthesis</button>
+            <button onclick="testPermissions()">5️⃣ Testar Permissões</button>
+            <button onclick="testFullFlow()">🚀 Teste Completo</button>
+            <button onclick="clearLogs()">🗑️ Limpar Logs</button>
+        </div>
+
+        <div class="section">
+            <h2>📊 Status dos Testes</h2>
+            <div id="testStatus"></div>
+        </div>
+
+        <div class="section">
+            <h2>📋 Logs Detalhados</h2>
+            <div id="logs" class="log">Aguardando testes...\n</div>
+        </div>
+
+        <div class="section warning">
+            <h2>⚠️ Instruções</h2>
+            <p><strong>1.</strong> Execute os testes na ordem (1 a 5)</p>
+            <p><strong>2.</strong> Copie TODOS os logs e envie para o desenvolvedor</p>
+            <p><strong>3.</strong> Se algum teste falhar, pare e reporte o erro</p>
+            <p><strong>4.</strong> Mantenha o microfone habilitado quando solicitado</p>
+        </div>
+    </div>
+
+    <script>
+        let logContainer = document.getElementById('logs');
+        let statusContainer = document.getElementById('testStatus');
+        let testResults = {};
+
+        // Função para adicionar logs
+        function addLog(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logMessage = `[${timestamp}] ${message}\n`;
+            logContainer.textContent += logMessage;
+            logContainer.scrollTop = logContainer.scrollHeight;
+            console.log(message);
+        }
+
+        // Função para atualizar status
+        function updateStatus(test, status, message) {
+            testResults[test] = { status, message };
+            renderStatus();
+        }
+
+        function renderStatus() {
+            statusContainer.innerHTML = '';
+            Object.keys(testResults).forEach(test => {
+                const result = testResults[test];
+                const div = document.createElement('div');
+                div.className = `status ${result.status}`;
+                div.textContent = `${test}: ${result.message}`;
+                statusContainer.appendChild(div);
+            });
+        }
+
+        // Carregar informações do dispositivo
+        function loadDeviceInfo() {
+            const info = {
+                'User Agent': navigator.userAgent,
+                'Plataforma': navigator.platform,
+                'Idioma': navigator.language,
+                'Online': navigator.onLine,
+                'Cookies Habilitados': navigator.cookieEnabled,
+                'Protocolo': window.location.protocol,
+                'Host': window.location.host,
+                'Largura da Tela': screen.width,
+                'Altura da Tela': screen.height,
+                'Largura da Janela': window.innerWidth,
+                'Altura da Janela': window.innerHeight
+            };
+
+            let infoHtml = '';
+            Object.keys(info).forEach(key => {
+                infoHtml += `<strong>${key}:</strong> ${info[key]}<br>`;
+            });
+
+            document.getElementById('deviceInfo').innerHTML = infoHtml;
+            addLog('📱 Informações do dispositivo carregadas');
+        }
+
+        // Teste 1: Suporte do Navegador
+        function testBrowserSupport() {
+            addLog('🔍 TESTE 1: Verificando suporte do navegador...');
+            
+            try {
+                const hasRecognition = 'SpeechRecognition' in window || 'webkitSpeechRecognition' in window;
+                const hasSynthesis = 'speechSynthesis' in window;
+                const isAndroid = /Android/i.test(navigator.userAgent);
+                const isHTTPS = window.location.protocol === 'https:';
+                
+                addLog(`✅ SpeechRecognition disponível: ${hasRecognition}`);
+                addLog(`✅ SpeechSynthesis disponível: ${hasSynthesis}`);
+                addLog(`📱 Android detectado: ${isAndroid}`);
+                addLog(`🔒 HTTPS ativo: ${isHTTPS}`);
+                
+                if (hasRecognition && hasSynthesis) {
+                    updateStatus('Suporte do Navegador', 'success', 'Totalmente suportado');
+                    addLog('✅ TESTE 1: PASSOU - Navegador suporta Web Speech API');
+                } else {
+                    updateStatus('Suporte do Navegador', 'error', 'Suporte parcial ou inexistente');
+                    addLog('❌ TESTE 1: FALHOU - Suporte incompleto');
+                }
+                
+            } catch (error) {
+                updateStatus('Suporte do Navegador', 'error', error.message);
+                addLog(`❌ TESTE 1: ERRO - ${error.message}`);
+            }
+        }
+
+        // Teste 2: Web Speech API
+        function testWebSpeechAPI() {
+            addLog('🔍 TESTE 2: Testando Web Speech API...');
+            
+            try {
+                // Testar SpeechRecognition
+                const SpeechRecognitionClass = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (SpeechRecognitionClass) {
+                    addLog('✅ Classe SpeechRecognition encontrada');
+                    const recognition = new SpeechRecognitionClass();
+                    addLog('✅ Instância de SpeechRecognition criada');
+                    
+                    // Testar propriedades
+                    addLog(`📋 Propriedades disponíveis:`);
+                    addLog(`   - continuous: ${typeof recognition.continuous}`);
+                    addLog(`   - interimResults: ${typeof recognition.interimResults}`);
+                    addLog(`   - lang: ${typeof recognition.lang}`);
+                    addLog(`   - maxAlternatives: ${typeof recognition.maxAlternatives}`);
+                    addLog(`   - grammars: ${typeof recognition.grammars}`);
+                    
+                } else {
+                    throw new Error('SpeechRecognition não disponível');
+                }
+
+                // Testar SpeechSynthesis
+                if (window.speechSynthesis) {
+                    addLog('✅ speechSynthesis encontrado');
+                    const voices = speechSynthesis.getVoices();
+                    addLog(`✅ Vozes disponíveis: ${voices.length}`);
+                    voices.slice(0, 3).forEach((voice, index) => {
+                        addLog(`   ${index + 1}. ${voice.name} (${voice.lang})`);
+                    });
+                } else {
+                    throw new Error('speechSynthesis não disponível');
+                }
+
+                updateStatus('Web Speech API', 'success', 'APIs funcionais');
+                addLog('✅ TESTE 2: PASSOU - Web Speech API funcional');
+                
+            } catch (error) {
+                updateStatus('Web Speech API', 'error', error.message);
+                addLog(`❌ TESTE 2: ERRO - ${error.message}`);
+                addLog(`📋 Stack: ${error.stack}`);
+            }
+        }
+
+        // Teste 3: Speech Recognition Detalhado
+        function testSpeechRecognition() {
+            addLog('🔍 TESTE 3: Testando Speech Recognition detalhadamente...');
+            
+            try {
+                const SpeechRecognitionClass = window.SpeechRecognition || window.webkitSpeechRecognition;
+                const recognition = new SpeechRecognitionClass();
+                
+                // Configurar propriedades uma por uma
+                addLog('🔧 Configurando propriedades...');
+                
+                try {
+                    recognition.continuous = true;
+                    addLog('✅ continuous = true configurado');
+                } catch (e) {
+                    addLog(`❌ Erro ao configurar continuous: ${e.message}`);
+                }
+                
+                try {
+                    recognition.interimResults = true;
+                    addLog('✅ interimResults = true configurado');
+                } catch (e) {
+                    addLog(`❌ Erro ao configurar interimResults: ${e.message}`);
+                }
+                
+                try {
+                    recognition.lang = 'pt-BR';
+                    addLog('✅ lang = pt-BR configurado');
+                } catch (e) {
+                    addLog(`❌ Erro ao configurar lang: ${e.message}`);
+                }
+                
+                try {
+                    recognition.maxAlternatives = 1;
+                    addLog('✅ maxAlternatives = 1 configurado');
+                } catch (e) {
+                    addLog(`❌ Erro ao configurar maxAlternatives: ${e.message}`);
+                }
+                
+                // Testar grammars especificamente
+                try {
+                    if ('grammars' in recognition) {
+                        addLog('⚠️ Propriedade grammars detectada - testando...');
+                        // NÃO definir grammars para evitar erro
+                        addLog('✅ grammars deixado como padrão (não definido)');
+                    } else {
+                        addLog('ℹ️ Propriedade grammars não disponível');
+                    }
+                } catch (e) {
+                    addLog(`❌ Erro com grammars: ${e.message}`);
+                }
+                
+                // Configurar eventos
+                recognition.onstart = () => addLog('🎤 Recognition iniciado');
+                recognition.onend = () => addLog('🎤 Recognition finalizado');
+                recognition.onerror = (e) => addLog(`❌ Recognition erro: ${e.error}`);
+                recognition.onresult = (e) => addLog(`✅ Recognition resultado recebido`);
+                
+                updateStatus('Speech Recognition', 'success', 'Configurado com sucesso');
+                addLog('✅ TESTE 3: PASSOU - Speech Recognition configurado');
+                
+            } catch (error) {
+                updateStatus('Speech Recognition', 'error', error.message);
+                addLog(`❌ TESTE 3: ERRO - ${error.message}`);
+                addLog(`📋 Stack: ${error.stack}`);
+            }
+        }
+
+        // Teste 4: Speech Synthesis
+        function testSpeechSynthesis() {
+            addLog('🔍 TESTE 4: Testando Speech Synthesis...');
+            
+            try {
+                if (!window.speechSynthesis) {
+                    throw new Error('speechSynthesis não disponível');
+                }
+                
+                const utterance = new SpeechSynthesisUtterance('Teste de síntese de voz');
+                utterance.lang = 'pt-BR';
+                utterance.rate = 1;
+                utterance.pitch = 1;
+                utterance.volume = 1;
+                
+                utterance.onstart = () => addLog('🔊 Síntese iniciada');
+                utterance.onend = () => addLog('🔊 Síntese finalizada');
+                utterance.onerror = (e) => addLog(`❌ Síntese erro: ${e.error}`);
+                
+                addLog('🔊 Iniciando teste de síntese...');
+                speechSynthesis.speak(utterance);
+                
+                updateStatus('Speech Synthesis', 'success', 'Teste iniciado');
+                addLog('✅ TESTE 4: PASSOU - Speech Synthesis testado');
+                
+            } catch (error) {
+                updateStatus('Speech Synthesis', 'error', error.message);
+                addLog(`❌ TESTE 4: ERRO - ${error.message}`);
+            }
+        }
+
+        // Teste 5: Permissões
+        function testPermissions() {
+            addLog('🔍 TESTE 5: Testando permissões...');
+            
+            if (navigator.permissions) {
+                navigator.permissions.query({name: 'microphone'}).then(result => {
+                    addLog(`🎤 Permissão do microfone: ${result.state}`);
+                    updateStatus('Permissões', result.state === 'granted' ? 'success' : 'warning', `Microfone: ${result.state}`);
+                }).catch(error => {
+                    addLog(`❌ Erro ao verificar permissões: ${error.message}`);
+                    updateStatus('Permissões', 'error', error.message);
+                });
+            } else {
+                addLog('⚠️ API de permissões não disponível');
+                updateStatus('Permissões', 'warning', 'API não disponível');
+            }
+            
+            // Testar getUserMedia
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                addLog('🎤 Testando acesso ao microfone...');
+                navigator.mediaDevices.getUserMedia({ audio: true })
+                    .then(stream => {
+                        addLog('✅ Acesso ao microfone concedido');
+                        stream.getTracks().forEach(track => track.stop());
+                    })
+                    .catch(error => {
+                        addLog(`❌ Erro ao acessar microfone: ${error.message}`);
+                    });
+            } else {
+                addLog('❌ getUserMedia não disponível');
+            }
+        }
+
+        // Teste Completo
+        function testFullFlow() {
+            addLog('🚀 INICIANDO TESTE COMPLETO...');
+            clearLogs();
+            
+            setTimeout(() => testBrowserSupport(), 500);
+            setTimeout(() => testWebSpeechAPI(), 1500);
+            setTimeout(() => testSpeechRecognition(), 2500);
+            setTimeout(() => testSpeechSynthesis(), 3500);
+            setTimeout(() => testPermissions(), 4500);
+            
+            setTimeout(() => {
+                addLog('🏁 TESTE COMPLETO FINALIZADO');
+                addLog('📋 COPIE TODOS OS LOGS ACIMA E ENVIE PARA O DESENVOLVEDOR');
+            }, 6000);
+        }
+
+        function clearLogs() {
+            logContainer.textContent = '';
+            statusContainer.innerHTML = '';
+            testResults = {};
+            addLog('🗑️ Logs limpos - Pronto para novos testes');
+        }
+
+        // Inicializar página
+        window.onload = function() {
+            loadDeviceInfo();
+            addLog('🚀 Página de debug Android carregada');
+            addLog('📱 Execute os testes na ordem para diagnosticar problemas');
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔧 Android Mic Fix - Jesus IA</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #1a1a1a;
+            color: #fff;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            margin: 10px 5px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .button:hover { background: #0056b3; }
+        .button.success { background: #28a745; }
+        .button.danger { background: #dc3545; }
+        .button.warning { background: #ffc107; color: #000; }
+        
+        .log-container {
+            background: #000;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 15px 0;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 13px;
+        }
+        .log-entry {
+            margin: 3px 0;
+            padding: 3px 8px;
+            border-radius: 4px;
+        }
+        .log-info { background: #1a4d1a; }
+        .log-warn { background: #4d4d1a; }
+        .log-error { background: #4d1a1a; }
+        .log-success { background: #1a4d4d; }
+        
+        .status-box {
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 8px;
+            border-left: 5px solid;
+        }
+        .status-info { background: #1a4d4d; border-color: #17a2b8; }
+        .status-success { background: #1a4d1a; border-color: #28a745; }
+        .status-error { background: #4d1a1a; border-color: #dc3545; }
+        .status-warning { background: #4d4d1a; border-color: #ffc107; }
+        
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #333;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background: #007bff;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Android Mic Fix - Jesus IA</h1>
+        <p><strong>Solução definitiva para problemas de microfone no Android Chrome</strong></p>
+        
+        <div class="status-box status-info">
+            <h3>📱 Instruções para Android:</h3>
+            <ol>
+                <li><strong>Clique em "🚀 Teste Completo"</strong> - Vai testar 3 métodos diferentes</li>
+                <li><strong>Permita o microfone</strong> quando solicitado</li>
+                <li><strong>Fale durante o teste</strong> - Diga qualquer coisa</li>
+                <li><strong>Se falhar</strong> - Use "🔧 Reset Completo"</li>
+            </ol>
+        </div>
+
+        <button class="button" onclick="runCompleteTest()">🚀 Teste Completo (3 Métodos)</button>
+        <button class="button success" onclick="testRawAudio()">🔬 Teste RAW (Bypass)</button>
+        <button class="button" onclick="testSensitivity()" style="background: #9b59b6;">🎚️ Teste Sensibilidade</button>
+        <button class="button" onclick="testMediaRecorder()" style="background: #ff6b35;">📹 Teste MediaRecorder</button>
+        <button class="button warning" onclick="resetEverything()">🔧 Reset Completo</button>
+        <button class="button danger" onclick="clearLogs()">🧹 Limpar Logs</button>
+
+        <div class="progress-bar" id="progressBar" style="display: none;">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <div class="log-container" id="logContainer">
+            <div class="log-entry log-info">[SISTEMA] 🔧 Android Mic Fix carregado - Pronto para teste!</div>
+        </div>
+
+        <div class="status-box status-warning">
+            <h3>🚨 Se NADA funcionar:</h3>
+            <p><strong>1.</strong> Vá em <code>Chrome → ⋮ → Configurações → Privacidade e segurança → Configurações do site → Microfone</code></p>
+            <p><strong>2.</strong> Remova este site da lista</p>
+            <p><strong>3.</strong> Recarregue a página</p>
+            <p><strong>4.</strong> Teste novamente</p>
+        </div>
+    </div>
+
+    <script>
+        let currentStream = null;
+        let audioContext = null;
+        let testResults = {
+            webAudio: false,
+            mediaRecorder: false,
+            simpleStream: false
+        };
+
+        function log(message, type = 'info') {
+            const container = document.getElementById('logContainer');
+            const entry = document.createElement('div');
+            entry.className = `log-entry log-${type}`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            container.appendChild(entry);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function clearLogs() {
+            document.getElementById('logContainer').innerHTML = 
+                '<div class="log-entry log-info">[SISTEMA] 🧹 Logs limpos</div>';
+        }
+
+        function updateProgress(percent) {
+            const progressBar = document.getElementById('progressBar');
+            const progressFill = document.getElementById('progressFill');
+            
+            if (percent > 0) {
+                progressBar.style.display = 'block';
+                progressFill.style.width = percent + '%';
+            } else {
+                progressBar.style.display = 'none';
+            }
+        }
+
+        async function runCompleteTest() {
+            log('🚀 Iniciando teste completo com 3 métodos diferentes...', 'info');
+            updateProgress(10);
+            
+            // Reset resultados
+            testResults = { webAudio: false, mediaRecorder: false, simpleStream: false };
+            
+            try {
+                // Método 1: Teste simples de stream
+                log('📱 MÉTODO 1: Teste simples de stream...', 'info');
+                updateProgress(20);
+                testResults.simpleStream = await testSimpleStream();
+                
+                // Método 2: Web Audio API
+                log('🎵 MÉTODO 2: Web Audio API...', 'info');
+                updateProgress(50);
+                testResults.webAudio = await testWebAudio();
+                
+                // Método 3: MediaRecorder
+                log('🎙️ MÉTODO 3: MediaRecorder API...', 'info');
+                updateProgress(80);
+                testResults.mediaRecorder = await testMediaRecorder();
+                
+                updateProgress(100);
+                
+                // Resultado final
+                const successCount = Object.values(testResults).filter(r => r).length;
+                
+                if (successCount > 0) {
+                    log(`✅ SUCESSO! ${successCount}/3 métodos funcionaram!`, 'success');
+                    log(`📊 Resultados: Stream=${testResults.simpleStream}, WebAudio=${testResults.webAudio}, MediaRecorder=${testResults.mediaRecorder}`, 'success');
+                } else {
+                    log('❌ FALHA TOTAL: Nenhum método funcionou', 'error');
+                    log('🚨 PROBLEMA CRÍTICO: Microfone não está funcionando no Android', 'error');
+                    log('💡 Use "🔧 Reset Completo" e tente novamente', 'warn');
+                }
+                
+            } catch (error) {
+                log(`❌ Erro no teste completo: ${error.message}`, 'error');
+            } finally {
+                updateProgress(0);
+                if (currentStream) {
+                    currentStream.getTracks().forEach(track => track.stop());
+                    currentStream = null;
+                }
+            }
+        }
+
+        async function testSimpleStream() {
+            try {
+                log('📱 Solicitando acesso ao microfone...', 'info');
+                
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    audio: {
+                        echoCancellation: false,
+                        noiseSuppression: false,
+                        autoGainControl: false
+                    }
+                });
+                
+                if (stream && stream.getAudioTracks().length > 0) {
+                    const track = stream.getAudioTracks()[0];
+                    log(`✅ Stream obtido! Estado: ${track.readyState}`, 'success');
+                    
+                    // Verificar se está realmente ativo
+                    if (track.readyState === 'live' && track.enabled) {
+                        log('✅ MÉTODO 1: Stream simples - FUNCIONOU!', 'success');
+                        currentStream = stream;
+                        return true;
+                    } else {
+                        log('❌ MÉTODO 1: Stream inativo', 'error');
+                        stream.getTracks().forEach(t => t.stop());
+                        return false;
+                    }
+                } else {
+                    log('❌ MÉTODO 1: Nenhuma trilha de áudio', 'error');
+                    return false;
+                }
+                
+            } catch (error) {
+                log(`❌ MÉTODO 1 falhou: ${error.message}`, 'error');
+                return false;
+            }
+        }
+
+        async function testWebAudio() {
+            try {
+                if (!currentStream) {
+                    log('⚠️ Sem stream ativo, pulando Web Audio', 'warn');
+                    return false;
+                }
+                
+                // Diagnóstico detalhado do stream
+                log('🔍 DIAGNÓSTICO DETALHADO DO STREAM:', 'info');
+                const tracks = currentStream.getAudioTracks();
+                tracks.forEach((track, index) => {
+                    const settings = track.getSettings();
+                    const constraints = track.getConstraints();
+                    const capabilities = track.getCapabilities();
+                    
+                    log(`📊 Track ${index}: ${track.label}`, 'info');
+                    log(`📊 Estado: ${track.readyState}, Ativo: ${track.enabled}`, 'info');
+                    log(`📊 Settings: ${JSON.stringify(settings)}`, 'info');
+                    log(`📊 Constraints: ${JSON.stringify(constraints)}`, 'info');
+                    log(`📊 Capabilities: ${JSON.stringify(capabilities)}`, 'info');
+                });
+                
+                // Criar AudioContext com diagnósticos
+                audioContext = new (window.AudioContext || window.webkitAudioContext)({
+                    sampleRate: 48000,
+                    latencyHint: 'interactive'
+                });
+                
+                log(`🎵 AudioContext criado - Estado: ${audioContext.state}`, 'info');
+                log(`🎵 Sample Rate: ${audioContext.sampleRate}`, 'info');
+                log(`🎵 Base Latency: ${audioContext.baseLatency}`, 'info');
+                log(`🎵 Output Latency: ${audioContext.outputLatency}`, 'info');
+                
+                // Garantir que está ativo
+                if (audioContext.state === 'suspended') {
+                    await audioContext.resume();
+                    log('🔄 AudioContext retomado', 'info');
+                }
+                
+                // Criar pipeline com diagnósticos
+                const source = audioContext.createMediaStreamSource(currentStream);
+                log('📡 MediaStreamSource criado', 'info');
+                
+                const analyser = audioContext.createAnalyser();
+                analyser.fftSize = 256;
+                analyser.smoothingTimeConstant = 0.3; // Menos suavização
+                analyser.minDecibels = -90;
+                analyser.maxDecibels = -10;
+                
+                log(`🔬 Analyser configurado - FFT: ${analyser.fftSize}, Freq Count: ${analyser.frequencyBinCount}`, 'info');
+                
+                source.connect(analyser);
+                log('🔗 Pipeline conectado', 'info');
+                
+                // Testar por 5 segundos com logs detalhados
+                log('🗣️ FALE AGORA por 5 segundos! (logs detalhados)', 'warn');
+                
+                return new Promise((resolve) => {
+                    const dataArray = new Uint8Array(analyser.frequencyBinCount);
+                    const timeDataArray = new Uint8Array(analyser.fftSize);
+                    let maxLevel = 0;
+                    let maxTimeLevel = 0;
+                    let audioDetected = false;
+                    let sampleCount = 0;
+                    const startTime = Date.now();
+                    
+                    const checkAudio = () => {
+                        // Análise de frequência
+                        analyser.getByteFrequencyData(dataArray);
+                        const freqLevel = Math.max(...dataArray);
+                        const freqAverage = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
+                        
+                        // Análise de tempo
+                        analyser.getByteTimeDomainData(timeDataArray);
+                        const timeLevel = Math.max(...timeDataArray);
+                        const timeAverage = timeDataArray.reduce((a, b) => a + b, 0) / timeDataArray.length;
+                        
+                        if (freqLevel > maxLevel) maxLevel = freqLevel;
+                        if (timeLevel > maxTimeLevel) maxTimeLevel = timeLevel;
+                        
+                        sampleCount++;
+                        
+                        // Log detalhado a cada 30 frames (~500ms)
+                        if (sampleCount % 30 === 0) {
+                            log(`📊 Freq: max=${freqLevel}, avg=${freqAverage.toFixed(1)} | Time: max=${timeLevel}, avg=${timeAverage.toFixed(1)}`, 'info');
+                            
+                            // Mostrar alguns valores do array para debug
+                            const freqSample = Array.from(dataArray.slice(0, 10));
+                            const timeSample = Array.from(timeDataArray.slice(0, 10));
+                            log(`🔍 Freq sample: [${freqSample.join(',')}]`, 'info');
+                            log(`🔍 Time sample: [${timeSample.join(',')}]`, 'info');
+                        }
+                        
+                        // Detectar áudio com múltiplos critérios
+                        if (freqLevel > 5 || timeLevel > 130 || freqAverage > 2) {
+                            if (!audioDetected) {
+                                audioDetected = true;
+                                log(`🎤 ÁUDIO DETECTADO! Freq: ${freqLevel}, Time: ${timeLevel}, FreqAvg: ${freqAverage.toFixed(1)}`, 'success');
+                            }
+                        }
+                        
+                        const elapsed = Date.now() - startTime;
+                        if (elapsed < 5000) {
+                            requestAnimationFrame(checkAudio);
+                        } else {
+                            source.disconnect();
+                            
+                            log(`📊 RESULTADO FINAL:`, 'info');
+                            log(`📊 Max Freq Level: ${maxLevel}`, 'info');
+                            log(`📊 Max Time Level: ${maxTimeLevel}`, 'info');
+                            log(`📊 Samples analisados: ${sampleCount}`, 'info');
+                            
+                            if (audioDetected) {
+                                log(`✅ MÉTODO 2: Web Audio - FUNCIONOU!`, 'success');
+                                resolve(true);
+                            } else {
+                                log(`❌ MÉTODO 2: Sem áudio detectado`, 'error');
+                                log(`🚨 PROBLEMA: Microfone ativo mas sem dados de áudio`, 'error');
+                                
+                                if (maxLevel === 0 && maxTimeLevel === 128) {
+                                    log(`🔍 DIAGNÓSTICO: Dados estão em silêncio absoluto (128 = centro)`, 'warn');
+                                    log(`💡 POSSÍVEL CAUSA: Problema no pipeline de áudio do Android Chrome`, 'warn');
+                                } else if (maxLevel < 5 && maxTimeLevel < 135) {
+                                    log(`🔍 DIAGNÓSTICO: Níveis muito baixos - possível problema de ganho`, 'warn');
+                                    log(`💡 POSSÍVEL CAUSA: Configurações de microfone ou processamento de áudio`, 'warn');
+                                }
+                                
+                                resolve(false);
+                            }
+                        }
+                    };
+                    
+                    checkAudio();
+                });
+                
+            } catch (error) {
+                log(`❌ MÉTODO 2 falhou: ${error.message}`, 'error');
+                log(`🔍 Stack trace: ${error.stack}`, 'error');
+                return false;
+            }
+        }
+
+        async function testMediaRecorder() {
+            try {
+                if (!currentStream) {
+                    log('⚠️ Sem stream ativo, pulando MediaRecorder', 'warn');
+                    return false;
+                }
+                
+                if (!MediaRecorder.isTypeSupported('audio/webm')) {
+                    log('❌ MediaRecorder não suportado', 'error');
+                    return false;
+                }
+                
+                const recorder = new MediaRecorder(currentStream, {
+                    mimeType: 'audio/webm'
+                });
+                
+                let dataReceived = false;
+                
+                recorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) {
+                        dataReceived = true;
+                        log(`✅ MÉTODO 3: MediaRecorder - FUNCIONOU! Dados: ${event.data.size} bytes`, 'success');
+                    }
+                };
+                
+                recorder.onerror = (event) => {
+                    log(`❌ MÉTODO 3: Erro no MediaRecorder: ${event.error}`, 'error');
+                };
+                
+                return new Promise((resolve) => {
+                    log('🔴 Gravando por 2 segundos...', 'info');
+                    log('🗣️ FALE AGORA!', 'warn');
+                    
+                    recorder.start(100);
+                    
+                    setTimeout(() => {
+                        if (recorder.state === 'recording') {
+                            recorder.stop();
+                        }
+                        
+                        setTimeout(() => {
+                            if (dataReceived) {
+                                resolve(true);
+                            } else {
+                                log('❌ MÉTODO 3: Nenhum dado recebido', 'error');
+                                resolve(false);
+                            }
+                        }, 500);
+                    }, 2000);
+                });
+                
+            } catch (error) {
+                log(`❌ MÉTODO 3 falhou: ${error.message}`, 'error');
+                return false;
+            }
+        }
+
+        async function resetEverything() {
+            log('🔧 Iniciando reset completo...', 'warn');
+            
+            try {
+                // Parar streams
+                if (currentStream) {
+                    currentStream.getTracks().forEach(track => track.stop());
+                    currentStream = null;
+                    log('🛑 Stream anterior parado', 'info');
+                }
+                
+                // Fechar AudioContext
+                if (audioContext) {
+                    await audioContext.close();
+                    audioContext = null;
+                    log('🔇 AudioContext fechado', 'info');
+                }
+                
+                // Forçar novo contexto de áudio
+                log('🔄 Criando novo AudioContext...', 'info');
+                audioContext = new (window.AudioContext || window.webkitAudioContext)({
+                    sampleRate: 48000,
+                    latencyHint: 'interactive'
+                });
+                
+                // Tocar som para ativar
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.setValueAtTime(440, audioContext.currentTime);
+                gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                
+                oscillator.start();
+                oscillator.stop(audioContext.currentTime + 0.1);
+                
+                log('🔊 Som de teste reproduzido', 'info');
+                
+                // Solicitar novo acesso ao microfone
+                log('📱 Solicitando novo acesso ao microfone...', 'info');
+                
+                currentStream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true,
+                        sampleRate: 48000
+                    }
+                });
+                
+                log('✅ Reset completo realizado com sucesso!', 'success');
+                log('🎯 Agora use "🚀 Teste Completo" novamente', 'info');
+                
+            } catch (error) {
+                log(`❌ Erro no reset: ${error.message}`, 'error');
+                log('🚨 Se o erro persistir, redefina as permissões do navegador', 'warn');
+            }
+        }
+
+        // Detectar dispositivo
+        function detectDevice() {
+            const userAgent = navigator.userAgent;
+            const isAndroid = /Android/i.test(userAgent);
+            const isChrome = /Chrome/i.test(userAgent);
+            
+            if (isAndroid && isChrome) {
+                log('📱 Android Chrome detectado - Otimizações ativadas', 'info');
+            } else {
+                log(`🖥️ Dispositivo: ${userAgent}`, 'info');
+            }
+        }
+
+        // Teste RAW - Bypass de todo processamento complexo
+        async function testRawAudio() {
+            log('🔬 Iniciando teste RAW (bypass de processamento)...', 'info');
+            
+            try {
+                // Parar stream anterior
+                if (currentStream) {
+                    currentStream.getTracks().forEach(track => track.stop());
+                    currentStream = null;
+                }
+                
+                // Solicitar stream mais simples possível
+                log('📱 Solicitando stream RAW...', 'info');
+                currentStream = await navigator.mediaDevices.getUserMedia({ 
+                    audio: true // Configuração mínima
+                });
+                
+                const track = currentStream.getAudioTracks()[0];
+                log(`✅ Stream RAW obtido: ${track.label}`, 'success');
+                log(`📊 Estado: ${track.readyState}, Ativo: ${track.enabled}`, 'info');
+                
+                // Criar AudioContext mais simples
+                const simpleContext = new (window.AudioContext || window.webkitAudioContext)();
+                log(`🎵 AudioContext simples: ${simpleContext.state}, SR: ${simpleContext.sampleRate}`, 'info');
+                
+                if (simpleContext.state === 'suspended') {
+                    await simpleContext.resume();
+                    log('🔄 Contexto ativado', 'info');
+                }
+                
+                // Pipeline mínimo
+                const source = simpleContext.createMediaStreamSource(currentStream);
+                const analyser = simpleContext.createAnalyser();
+                
+                // Configurações ultra-sensíveis
+                analyser.fftSize = 2048; // Maior resolução
+                analyser.smoothingTimeConstant = 0; // Sem suavização
+                analyser.minDecibels = -100; // Mais sensível
+                analyser.maxDecibels = 0;
+                
+                source.connect(analyser);
+                
+                log('🔗 Pipeline RAW conectado', 'info');
+                log('🗣️ FALE AGORA - Teste ultra-sensível por 8 segundos!', 'warn');
+                
+                // Teste ultra-detalhado
+                const dataArray = new Uint8Array(analyser.frequencyBinCount);
+                const timeArray = new Uint8Array(analyser.fftSize);
+                let maxFreq = 0, maxTime = 0;
+                let totalSamples = 0;
+                let nonZeroSamples = 0;
+                let audioDetected = false;
+                
+                const startTime = Date.now();
+                
+                const rawCheck = () => {
+                    analyser.getByteFrequencyData(dataArray);
+                    analyser.getByteTimeDomainData(timeArray);
+                    
+                    const freqMax = Math.max(...dataArray);
+                    const timeMax = Math.max(...timeArray);
+                    const timeMin = Math.min(...timeArray);
+                    const freqSum = dataArray.reduce((a, b) => a + b, 0);
+                    const timeSum = timeArray.reduce((a, b) => a + b, 0);
+                    
+                    if (freqMax > maxFreq) maxFreq = freqMax;
+                    if (timeMax > maxTime) maxTime = timeMax;
+                    
+                    totalSamples++;
+                    if (freqMax > 0 || timeMax !== 128 || timeMin !== 128) {
+                        nonZeroSamples++;
+                    }
+                    
+                    // Log a cada segundo
+                    if (totalSamples % 60 === 0) {
+                        log(`📊 RAW: Freq=${freqMax}(max:${maxFreq}) Time=${timeMax}(max:${maxTime}) Sum=${freqSum}/${timeSum}`, 'info');
+                        log(`🔍 Time range: ${timeMin}-${timeMax}, Variação: ${timeMax - timeMin}`, 'info');
+                        
+                        // Mostrar dados brutos
+                        const freqNonZero = dataArray.filter(v => v > 0).length;
+                        const timeVariation = timeArray.filter(v => v !== 128).length;
+                        log(`🔍 Freq não-zero: ${freqNonZero}/${dataArray.length}, Time variação: ${timeVariation}/${timeArray.length}`, 'info');
+                    }
+                    
+                    // Critérios ultra-sensíveis para detecção
+                    if (freqMax > 1 || timeMax > 129 || timeMin < 127 || freqSum > 10) {
+                        if (!audioDetected) {
+                            audioDetected = true;
+                            log(`🎤 ÁUDIO RAW DETECTADO! Freq:${freqMax} Time:${timeMin}-${timeMax} Sum:${freqSum}`, 'success');
+                        }
+                    }
+                    
+                    const elapsed = Date.now() - startTime;
+                    if (elapsed < 8000) {
+                        requestAnimationFrame(rawCheck);
+                    } else {
+                        // Resultado final
+                        source.disconnect();
+                        simpleContext.close();
+                        
+                        log(`📊 RESULTADO RAW FINAL:`, 'info');
+                        log(`📊 Max Freq: ${maxFreq}, Max Time: ${maxTime}`, 'info');
+                        log(`📊 Samples: ${totalSamples}, Não-zero: ${nonZeroSamples}`, 'info');
+                        log(`📊 Taxa de variação: ${(nonZeroSamples/totalSamples*100).toFixed(1)}%`, 'info');
+                        
+                        if (audioDetected) {
+                            log(`✅ TESTE RAW: SUCESSO! Áudio detectado`, 'success');
+                            log(`💡 CONCLUSÃO: O microfone ESTÁ funcionando`, 'success');
+                            log(`💡 PROBLEMA: Pode ser nas configurações de análise`, 'warn');
+                        } else {
+                            log(`❌ TESTE RAW: FALHA! Nenhum áudio detectado`, 'error');
+                            
+                            if (maxFreq === 0 && maxTime === 128) {
+                                log(`🚨 DIAGNÓSTICO: Dados completamente estáticos`, 'error');
+                                log(`💡 CAUSA PROVÁVEL: Problema no driver de áudio do Android`, 'error');
+                            } else if (nonZeroSamples === 0) {
+                                log(`🚨 DIAGNÓSTICO: Nenhuma variação detectada`, 'error');
+                                log(`💡 CAUSA PROVÁVEL: Stream não está recebendo dados`, 'error');
+                            } else {
+                                log(`🔍 DIAGNÓSTICO: Alguma atividade detectada mas muito baixa`, 'warn');
+                                log(`💡 CAUSA PROVÁVEL: Problema de ganho ou sensibilidade`, 'warn');
+                            }
+                        }
+                    }
+                };
+                
+                rawCheck();
+                
+            } catch (error) {
+                log(`❌ Erro no teste RAW: ${error.message}`, 'error');
+                log(`🔍 Stack: ${error.stack}`, 'error');
+            }
+        }
+
+        // Teste de sensibilidade com diferentes configurações
+        async function testSensitivity() {
+            log('🎚️ Iniciando teste de sensibilidade...', 'info');
+            
+            const configurations = [
+                { name: 'Ultra Sensível', minDecibels: -100, maxDecibels: 0, smoothing: 0 },
+                { name: 'Muito Sensível', minDecibels: -90, maxDecibels: -10, smoothing: 0.1 },
+                { name: 'Sensível', minDecibels: -80, maxDecibels: -20, smoothing: 0.3 },
+                { name: 'Normal', minDecibels: -70, maxDecibels: -30, smoothing: 0.5 },
+                { name: 'Baixa Sensibilidade', minDecibels: -60, maxDecibels: -40, smoothing: 0.8 }
+            ];
+            
+            try {
+                if (currentStream) {
+                    currentStream.getTracks().forEach(track => track.stop());
+                }
+                
+                currentStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                const context = new (window.AudioContext || window.webkitAudioContext)();
+                
+                if (context.state === 'suspended') {
+                    await context.resume();
+                }
+                
+                const source = context.createMediaStreamSource(currentStream);
+                
+                for (let i = 0; i < configurations.length; i++) {
+                    const config = configurations[i];
+                    log(`🔧 Testando configuração: ${config.name}`, 'info');
+                    
+                    const analyser = context.createAnalyser();
+                    analyser.fftSize = 2048;
+                    analyser.minDecibels = config.minDecibels;
+                    analyser.maxDecibels = config.maxDecibels;
+                    analyser.smoothingTimeConstant = config.smoothing;
+                    
+                    source.connect(analyser);
+                    
+                    const dataArray = new Uint8Array(analyser.frequencyBinCount);
+                    let maxLevel = 0;
+                    let detections = 0;
+                    
+                    log(`🗣️ Fale agora para ${config.name} (3 segundos)`, 'warn');
+                    
+                    await new Promise(resolve => {
+                        const startTime = Date.now();
+                        const check = () => {
+                            analyser.getByteFrequencyData(dataArray);
+                            const max = Math.max(...dataArray);
+                            const avg = dataArray.reduce((a, b) => a + b) / dataArray.length;
+                            
+                            if (max > maxLevel) maxLevel = max;
+                            if (max > 10) detections++;
+                            
+                            if (Date.now() - startTime < 3000) {
+                                requestAnimationFrame(check);
+                            } else {
+                                resolve();
+                            }
+                        };
+                        check();
+                    });
+                    
+                    source.disconnect(analyser);
+                    
+                    log(`📊 ${config.name}: Max=${maxLevel}, Detecções=${detections}`, 
+                        maxLevel > 20 ? 'success' : maxLevel > 5 ? 'warn' : 'error');
+                }
+                
+                context.close();
+                
+            } catch (error) {
+                log(`❌ Erro no teste de sensibilidade: ${error.message}`, 'error');
+            }
+        }
+
+        // Inicializar
+        window.addEventListener('load', () => {
+            detectDevice();
+            log('🔧 Sistema pronto para teste!', 'success');
+        });
+    </script>
+</body>
+</html>

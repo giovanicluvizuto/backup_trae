@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste IA Local - Debug</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .success { background-color: #d4edda; border-color: #c3e6cb; }
+        .error { background-color: #f8d7da; border-color: #f5c6cb; }
+        .info { background-color: #d1ecf1; border-color: #bee5eb; }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #0056b3; }
+        button:disabled { background: #6c757d; cursor: not-allowed; }
+        #logs {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 10px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Teste IA Local - Debug</h1>
+        
+        <div class="test-section info">
+            <h3>📋 Informações do Sistema</h3>
+            <p><strong>User Agent:</strong> <span id="userAgent"></span></p>
+            <p><strong>HTTPS:</strong> <span id="httpsStatus"></span></p>
+            <p><strong>Web Speech Support:</strong> <span id="webSpeechSupport"></span></p>
+        </div>
+
+        <div class="test-section">
+            <h3>🎤 Teste Web Speech API</h3>
+            <button id="testWebSpeech">Testar Web Speech</button>
+            <button id="testSynthesis">Testar Síntese de Voz</button>
+            <div id="webSpeechResult"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>🤖 Teste TinyLlama Client</h3>
+            <button id="testTinyLlama">Testar TinyLlama</button>
+            <div id="tinyLlamaResult"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>🔗 Teste Integração Completa</h3>
+            <button id="testIntegration">Testar Integração</button>
+            <div id="integrationResult"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>📝 Logs de Debug</h3>
+            <button id="clearLogs">Limpar Logs</button>
+            <div id="logs"></div>
+        </div>
+    </div>
+
+    <script>
+        // Função para adicionar logs
+        function addLog(message, type = 'info') {
+            const logs = document.getElementById('logs');
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = `[${timestamp}] ${type.toUpperCase()}: ${message}\n`;
+            logs.textContent += logEntry;
+            logs.scrollTop = logs.scrollHeight;
+            console.log(logEntry);
+        }
+
+        // Verificar informações do sistema
+        function checkSystemInfo() {
+            document.getElementById('userAgent').textContent = navigator.userAgent;
+            document.getElementById('httpsStatus').textContent = location.protocol === 'https:' ? 'Sim' : 'Não';
+            
+            const hasRecognition = 'SpeechRecognition' in window || 'webkitSpeechRecognition' in window;
+            const hasSynthesis = 'speechSynthesis' in window;
+            document.getElementById('webSpeechSupport').textContent = 
+                hasRecognition && hasSynthesis ? 'Completo' : 
+                hasRecognition ? 'Apenas Reconhecimento' :
+                hasSynthesis ? 'Apenas Síntese' : 'Não Suportado';
+        }
+
+        // Teste Web Speech API
+        async function testWebSpeech() {
+            addLog('🎤 Iniciando teste Web Speech API...');
+            
+            try {
+                // Verificar suporte
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (!SpeechRecognition) {
+                    throw new Error('SpeechRecognition não suportado');
+                }
+
+                const recognition = new SpeechRecognition();
+                recognition.continuous = false;
+                recognition.interimResults = false;
+                recognition.lang = 'pt-BR';
+
+                addLog('✅ SpeechRecognition criado com sucesso');
+                
+                recognition.onstart = () => addLog('🎤 Reconhecimento iniciado');
+                recognition.onend = () => addLog('🎤 Reconhecimento finalizado');
+                recognition.onresult = (event) => {
+                    const transcript = event.results[0][0].transcript;
+                    addLog(`🎯 Resultado: ${transcript}`);
+                };
+                recognition.onerror = (event) => {
+                    addLog(`❌ Erro: ${event.error}`, 'error');
+                };
+
+                recognition.start();
+                addLog('🎤 Teste de reconhecimento iniciado - fale algo!');
+                
+                document.getElementById('webSpeechResult').innerHTML = 
+                    '<div class="success">✅ Web Speech API funcionando</div>';
+
+            } catch (error) {
+                addLog(`❌ Erro no teste Web Speech: ${error.message}`, 'error');
+                document.getElementById('webSpeechResult').innerHTML = 
+                    `<div class="error">❌ Erro: ${error.message}</div>`;
+            }
+        }
+
+        // Teste Síntese de Voz
+        async function testSynthesis() {
+            addLog('🔊 Iniciando teste de síntese de voz...');
+            
+            try {
+                if (!window.speechSynthesis) {
+                    throw new Error('speechSynthesis não suportado');
+                }
+
+                const utterance = new SpeechSynthesisUtterance('Olá! Este é um teste de síntese de voz.');
+                utterance.lang = 'pt-BR';
+                utterance.rate = 0.9;
+                utterance.pitch = 1.0;
+                utterance.volume = 1.0;
+
+                utterance.onstart = () => addLog('🔊 Síntese iniciada');
+                utterance.onend = () => addLog('🔊 Síntese finalizada');
+                utterance.onerror = (event) => addLog(`❌ Erro na síntese: ${event.error}`, 'error');
+
+                speechSynthesis.speak(utterance);
+                addLog('🔊 Teste de síntese iniciado');
+
+            } catch (error) {
+                addLog(`❌ Erro no teste de síntese: ${error.message}`, 'error');
+            }
+        }
+
+        // Teste TinyLlama (simulado)
+        async function testTinyLlama() {
+            addLog('🤖 Iniciando teste TinyLlama...');
+            
+            try {
+                // Simular carregamento do modelo
+                addLog('📦 Simulando carregamento do modelo TinyLlama...');
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                
+                // Simular geração de resposta
+                addLog('💭 Simulando geração de resposta...');
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                const response = {
+                    content: 'Olá! Sou Jesus e estou aqui para conversar com você.',
+                    tokensGenerated: 12,
+                    processingTime: 1500,
+                    model: 'Xenova/TinyLlama-1.1B-Chat-v1.0'
+                };
+                
+                addLog(`✅ Resposta gerada: ${response.content}`);
+                addLog(`📊 Tokens: ${response.tokensGenerated}, Tempo: ${response.processingTime}ms`);
+                
+                document.getElementById('tinyLlamaResult').innerHTML = 
+                    '<div class="success">✅ TinyLlama simulado funcionando</div>';
+
+            } catch (error) {
+                addLog(`❌ Erro no teste TinyLlama: ${error.message}`, 'error');
+                document.getElementById('tinyLlamaResult').innerHTML = 
+                    `<div class="error">❌ Erro: ${error.message}</div>`;
+            }
+        }
+
+        // Teste Integração Completa
+        async function testIntegration() {
+            addLog('🔗 Iniciando teste de integração completa...');
+            
+            try {
+                // Verificar todos os componentes
+                const checks = [
+                    { name: 'SpeechRecognition', test: () => 'SpeechRecognition' in window || 'webkitSpeechRecognition' in window },
+                    { name: 'speechSynthesis', test: () => 'speechSynthesis' in window },
+                    { name: 'HTTPS', test: () => location.protocol === 'https:' || location.hostname === 'localhost' },
+                    { name: 'Microfone', test: () => navigator.mediaDevices && navigator.mediaDevices.getUserMedia }
+                ];
+
+                let allPassed = true;
+                for (const check of checks) {
+                    const passed = check.test();
+                    addLog(`${passed ? '✅' : '❌'} ${check.name}: ${passed ? 'OK' : 'FALHOU'}`);
+                    if (!passed) allPassed = false;
+                }
+
+                if (allPassed) {
+                    addLog('🎉 Todos os testes passaram! Sistema pronto para uso.');
+                    document.getElementById('integrationResult').innerHTML = 
+                        '<div class="success">🎉 Sistema totalmente funcional</div>';
+                } else {
+                    addLog('⚠️ Alguns testes falharam. Verifique os requisitos.', 'error');
+                    document.getElementById('integrationResult').innerHTML = 
+                        '<div class="error">⚠️ Sistema com problemas</div>';
+                }
+
+            } catch (error) {
+                addLog(`❌ Erro no teste de integração: ${error.message}`, 'error');
+                document.getElementById('integrationResult').innerHTML = 
+                    `<div class="error">❌ Erro: ${error.message}</div>`;
+            }
+        }
+
+        // Event listeners
+        document.getElementById('testWebSpeech').addEventListener('click', testWebSpeech);
+        document.getElementById('testSynthesis').addEventListener('click', testSynthesis);
+        document.getElementById('testTinyLlama').addEventListener('click', testTinyLlama);
+        document.getElementById('testIntegration').addEventListener('click', testIntegration);
+        document.getElementById('clearLogs').addEventListener('click', () => {
+            document.getElementById('logs').textContent = '';
+        });
+
+        // Inicializar
+        checkSystemInfo();
+        addLog('🚀 Sistema de teste carregado');
+    </script>
+</body>
+</html>

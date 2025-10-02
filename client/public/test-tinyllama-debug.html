@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug TinyLlama Client</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .success { background-color: #d4edda; border-color: #c3e6cb; }
+        .error { background-color: #f8d7da; border-color: #f5c6cb; }
+        .info { background-color: #d1ecf1; border-color: #bee5eb; }
+        .warning { background-color: #fff3cd; border-color: #ffeaa7; }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #0056b3; }
+        button:disabled { background: #6c757d; cursor: not-allowed; }
+        #logs {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 10px;
+            height: 400px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+            white-space: pre-wrap;
+        }
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        .status-success { background-color: #28a745; }
+        .status-error { background-color: #dc3545; }
+        .status-warning { background-color: #ffc107; }
+        .status-info { background-color: #17a2b8; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Debug TinyLlama Client</h1>
+        
+        <div class="test-section info">
+            <h3>📊 Status do Sistema</h3>
+            <p><span class="status-indicator status-info"></span><strong>Ambiente:</strong> <span id="environment"></span></p>
+            <p><span class="status-indicator" id="httpsIndicator"></span><strong>HTTPS:</strong> <span id="httpsStatus"></span></p>
+            <p><span class="status-indicator" id="deviceIndicator"></span><strong>Dispositivo:</strong> <span id="deviceType"></span></p>
+            <p><span class="status-indicator" id="androidIndicator"></span><strong>Android:</strong> <span id="androidStatus"></span></p>
+        </div>
+
+        <div class="test-section">
+            <h3>🤖 Teste TinyLlama Client</h3>
+            <button id="testImport">1. Testar Importação</button>
+            <button id="testCreate">2. Criar Instância</button>
+            <button id="testInitialize">3. Inicializar</button>
+            <button id="testGenerate">4. Gerar Resposta</button>
+            <button id="testComplete">5. Teste Completo</button>
+            <div id="testResults"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>🎯 Teste Específico de Resposta</h3>
+            <input type="text" id="testInput" placeholder="Digite uma mensagem para testar..." style="width: 70%; padding: 8px; margin-right: 10px;">
+            <button id="testSpecific">Testar Resposta</button>
+            <div id="specificResult"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>📝 Logs Detalhados</h3>
+            <button id="clearLogs">Limpar Logs</button>
+            <button id="exportLogs">Exportar Logs</button>
+            <div id="logs"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        let tinyLlamaClient = null;
+        let testResults = {};
+
+        // Função para adicionar logs
+        function addLog(message, type = 'info') {
+            const logs = document.getElementById('logs');
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = `[${timestamp}] ${type.toUpperCase()}: ${message}\n`;
+            logs.textContent += logEntry;
+            logs.scrollTop = logs.scrollHeight;
+            console.log(logEntry);
+        }
+
+        // Função para atualizar status
+        function updateStatus(elementId, status, text) {
+            const indicator = document.getElementById(elementId);
+            const textElement = document.getElementById(elementId.replace('Indicator', 'Status'));
+            
+            if (indicator) {
+                indicator.className = `status-indicator status-${status}`;
+            }
+            if (textElement) {
+                textElement.textContent = text;
+            }
+        }
+
+        // Verificar informações do sistema
+        function checkSystemInfo() {
+            // Ambiente
+            document.getElementById('environment').textContent = 
+                location.hostname === 'localhost' ? 'Desenvolvimento Local' : 'Produção';
+
+            // HTTPS
+            const isHttps = location.protocol === 'https:' || location.hostname === 'localhost';
+            updateStatus('httpsIndicator', isHttps ? 'success' : 'error', isHttps ? 'Sim' : 'Não');
+
+            // Dispositivo
+            const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+            updateStatus('deviceIndicator', 'info', isMobile ? 'Mobile' : 'Desktop');
+
+            // Android
+            const isAndroid = /Android/i.test(navigator.userAgent);
+            updateStatus('androidIndicator', isAndroid ? 'warning' : 'info', isAndroid ? 'Sim' : 'Não');
+
+            addLog('✅ Informações do sistema verificadas');
+        }
+
+        // Teste 1: Importação
+        async function testImport() {
+            addLog('🔄 Testando importação do TinyLlamaClient...');
+            
+            try {
+                // Tentar importar dinamicamente
+                const module = await import('@/lib/tinyllama-client.ts');
+                const { TinyLlamaClient } = module;
+                
+                if (TinyLlamaClient) {
+                    addLog('✅ TinyLlamaClient importado com sucesso');
+                    testResults.import = true;
+                    return TinyLlamaClient;
+                } else {
+                    throw new Error('TinyLlamaClient não encontrado no módulo');
+                }
+            } catch (error) {
+                addLog(`❌ Erro na importação: ${error.message}`, 'error');
+                testResults.import = false;
+                throw error;
+            }
+        }
+
+        // Teste 2: Criação de instância
+        async function testCreate(TinyLlamaClient) {
+            addLog('🔄 Testando criação de instância...');
+            
+            try {
+                const config = {
+                    modelName: 'Xenova/TinyLlama-1.1B-Chat-v1.0',
+                    maxTokens: 150,
+                    temperature: 0.8,
+                    device: 'cpu',
+                    dtype: 'q8'
+                };
+
+                addLog(`📋 Configuração: ${JSON.stringify(config, null, 2)}`);
+                
+                tinyLlamaClient = new TinyLlamaClient(config);
+                
+                if (tinyLlamaClient) {
+                    addLog('✅ Instância criada com sucesso');
+                    addLog(`📊 Stats iniciais: ${JSON.stringify(tinyLlamaClient.getStats(), null, 2)}`);
+                    testResults.create = true;
+                    return tinyLlamaClient;
+                } else {
+                    throw new Error('Falha ao criar instância');
+                }
+            } catch (error) {
+                addLog(`❌ Erro na criação: ${error.message}`, 'error');
+                testResults.create = false;
+                throw error;
+            }
+        }
+
+        // Teste 3: Inicialização
+        async function testInitialize(client) {
+            addLog('🔄 Testando inicialização...');
+            
+            try {
+                addLog('⏳ Chamando initialize()...');
+                await client.initialize();
+                
+                addLog('✅ Inicialização concluída');
+                addLog(`📊 Stats após inicialização: ${JSON.stringify(client.getStats(), null, 2)}`);
+                addLog(`🔍 Cliente pronto: ${client.isReady()}`);
+                
+                testResults.initialize = true;
+                return true;
+            } catch (error) {
+                addLog(`❌ Erro na inicialização: ${error.message}`, 'error');
+                addLog(`📚 Stack trace: ${error.stack}`, 'error');
+                testResults.initialize = false;
+                throw error;
+            }
+        }
+
+        // Teste 4: Geração de resposta
+        async function testGenerate(client, input = 'Olá, como você está?') {
+            addLog(`🔄 Testando geração de resposta para: "${input}"`);
+            
+            try {
+                addLog('⏳ Chamando generateResponse()...');
+                const startTime = Date.now();
+                
+                const response = await client.generateResponse(input);
+                const endTime = Date.now();
+                
+                addLog(`✅ Resposta gerada em ${endTime - startTime}ms`);
+                addLog(`📝 Conteúdo: ${response.content}`);
+                addLog(`📊 Tokens: ${response.tokensGenerated}`);
+                addLog(`⏱️ Tempo de processamento: ${response.processingTime}ms`);
+                addLog(`🤖 Modelo: ${response.model}`);
+                
+                testResults.generate = true;
+                return response;
+            } catch (error) {
+                addLog(`❌ Erro na geração: ${error.message}`, 'error');
+                addLog(`📚 Stack trace: ${error.stack}`, 'error');
+                testResults.generate = false;
+                throw error;
+            }
+        }
+
+        // Teste completo
+        async function runCompleteTest() {
+            addLog('🚀 Iniciando teste completo...');
+            testResults = {};
+            
+            try {
+                const TinyLlamaClient = await testImport();
+                const client = await testCreate(TinyLlamaClient);
+                await testInitialize(client);
+                await testGenerate(client);
+                
+                addLog('🎉 Teste completo concluído com sucesso!');
+                updateTestResults();
+                
+            } catch (error) {
+                addLog(`💥 Teste completo falhou: ${error.message}`, 'error');
+                updateTestResults();
+            }
+        }
+
+        // Atualizar resultados dos testes
+        function updateTestResults() {
+            const resultsDiv = document.getElementById('testResults');
+            let html = '<h4>Resultados dos Testes:</h4>';
+            
+            const tests = [
+                { key: 'import', name: 'Importação' },
+                { key: 'create', name: 'Criação' },
+                { key: 'initialize', name: 'Inicialização' },
+                { key: 'generate', name: 'Geração' }
+            ];
+            
+            tests.forEach(test => {
+                const status = testResults[test.key];
+                const statusClass = status === true ? 'success' : status === false ? 'error' : 'warning';
+                const statusText = status === true ? '✅ Passou' : status === false ? '❌ Falhou' : '⏳ Pendente';
+                
+                html += `<div class="${statusClass}" style="margin: 5px 0; padding: 5px; border-radius: 3px;">
+                    <strong>${test.name}:</strong> ${statusText}
+                </div>`;
+            });
+            
+            resultsDiv.innerHTML = html;
+        }
+
+        // Event listeners
+        document.getElementById('testImport').addEventListener('click', async () => {
+            try {
+                await testImport();
+                updateTestResults();
+            } catch (error) {
+                updateTestResults();
+            }
+        });
+
+        document.getElementById('testCreate').addEventListener('click', async () => {
+            try {
+                const TinyLlamaClient = await testImport();
+                await testCreate(TinyLlamaClient);
+                updateTestResults();
+            } catch (error) {
+                updateTestResults();
+            }
+        });
+
+        document.getElementById('testInitialize').addEventListener('click', async () => {
+            if (!tinyLlamaClient) {
+                addLog('❌ Crie uma instância primeiro', 'error');
+                return;
+            }
+            try {
+                await testInitialize(tinyLlamaClient);
+                updateTestResults();
+            } catch (error) {
+                updateTestResults();
+            }
+        });
+
+        document.getElementById('testGenerate').addEventListener('click', async () => {
+            if (!tinyLlamaClient) {
+                addLog('❌ Crie e inicialize uma instância primeiro', 'error');
+                return;
+            }
+            try {
+                await testGenerate(tinyLlamaClient);
+                updateTestResults();
+            } catch (error) {
+                updateTestResults();
+            }
+        });
+
+        document.getElementById('testComplete').addEventListener('click', runCompleteTest);
+
+        document.getElementById('testSpecific').addEventListener('click', async () => {
+            const input = document.getElementById('testInput').value.trim();
+            if (!input) {
+                addLog('❌ Digite uma mensagem para testar', 'error');
+                return;
+            }
+            
+            if (!tinyLlamaClient) {
+                addLog('❌ Execute o teste completo primeiro', 'error');
+                return;
+            }
+            
+            try {
+                const response = await testGenerate(tinyLlamaClient, input);
+                document.getElementById('specificResult').innerHTML = 
+                    `<div class="success"><strong>Resposta:</strong> ${response.content}</div>`;
+            } catch (error) {
+                document.getElementById('specificResult').innerHTML = 
+                    `<div class="error"><strong>Erro:</strong> ${error.message}</div>`;
+            }
+        });
+
+        document.getElementById('clearLogs').addEventListener('click', () => {
+            document.getElementById('logs').textContent = '';
+        });
+
+        document.getElementById('exportLogs').addEventListener('click', () => {
+            const logs = document.getElementById('logs').textContent;
+            const blob = new Blob([logs], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `tinyllama-debug-${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        // Inicializar
+        checkSystemInfo();
+        updateTestResults();
+        addLog('🚀 Sistema de debug carregado');
+    </script>
+</body>
+</html>

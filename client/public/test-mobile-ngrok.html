@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Mobile Ngrok - Jesus IA</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .test-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 15px 0;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .status {
+            padding: 10px;
+            border-radius: 8px;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+        .success { background: rgba(76, 175, 80, 0.3); border-left: 4px solid #4CAF50; }
+        .error { background: rgba(244, 67, 54, 0.3); border-left: 4px solid #f44336; }
+        .warning { background: rgba(255, 152, 0, 0.3); border-left: 4px solid #ff9800; }
+        .info { background: rgba(33, 150, 243, 0.3); border-left: 4px solid #2196F3; }
+        
+        button {
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 8px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        button:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        pre {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .device-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            font-size: 14px;
+        }
+        
+        @media (max-width: 600px) {
+            .device-info {
+                grid-template-columns: 1fr;
+            }
+            .container {
+                margin: 10px;
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📱 Teste Mobile Ngrok - Jesus IA</h1>
+        
+        <div class="test-card">
+            <h2>📱 Informações do Dispositivo</h2>
+            <div id="device-info" class="device-info"></div>
+        </div>
+
+        <div class="test-card">
+            <h2>🌐 Teste de Conectividade Completa</h2>
+            <button onclick="runFullTest()" id="fullTestBtn">
+                <span id="fullTestIcon">🚀</span> Executar Teste Completo
+            </button>
+            <div id="full-test-results"></div>
+        </div>
+
+        <div class="test-card">
+            <h2>🔧 Simulação de Carregamento da App</h2>
+            <button onclick="simulateAppLoad()" id="appLoadBtn">
+                <span id="appLoadIcon">⚡</span> Simular Carregamento da App
+            </button>
+            <div id="app-load-results"></div>
+        </div>
+
+        <div class="test-card">
+            <h2>🎯 Teste de Recursos Críticos</h2>
+            <button onclick="testCriticalResources()" id="criticalBtn">
+                <span id="criticalIcon">🎯</span> Testar Recursos Críticos
+            </button>
+            <div id="critical-results"></div>
+        </div>
+    </div>
+
+    <script>
+        // Detectar ambiente e dispositivo
+        function getDeviceInfo() {
+            const info = {
+                'URL': window.location.href,
+                'Hostname': window.location.hostname,
+                'Protocol': window.location.protocol,
+                'Port': window.location.port || 'padrão',
+                'User Agent': navigator.userAgent,
+                'Plataforma': navigator.platform,
+                'Idioma': navigator.language,
+                'Cookies Habilitados': navigator.cookieEnabled ? '✅' : '❌',
+                'Online': navigator.onLine ? '✅' : '❌',
+                'Tela': `${screen.width}x${screen.height}`,
+                'Viewport': `${window.innerWidth}x${window.innerHeight}`,
+                'É Mobile': /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ? '✅' : '❌',
+                'É Android': /Android/i.test(navigator.userAgent) ? '✅' : '❌',
+                'É iOS': /iPhone|iPad|iPod/i.test(navigator.userAgent) ? '✅' : '❌',
+                'É Ngrok': isNgrok() ? '✅' : '❌',
+                'Conexão': navigator.connection ? `${navigator.connection.effectiveType} (${navigator.connection.downlink}Mbps)` : 'Não disponível'
+            };
+            return info;
+        }
+
+        function isNgrok() {
+            return window.location.hostname.includes('ngrok') || 
+                   window.location.hostname.includes('ngrok-free.dev');
+        }
+
+        function isAndroid() {
+            return /Android/i.test(navigator.userAgent);
+        }
+
+        function getApiUrl() {
+            if (isNgrok()) {
+                return window.location.origin;
+            }
+            if (isAndroid()) {
+                return 'http://192.168.0.2:3001';
+            }
+            return 'http://localhost:3001';
+        }
+
+        function showDeviceInfo() {
+            const info = getDeviceInfo();
+            const html = Object.entries(info).map(([key, value]) => 
+                `<div><strong>${key}:</strong> ${value}</div>`
+            ).join('');
+            document.getElementById('device-info').innerHTML = html;
+        }
+
+        // Teste completo
+        async function runFullTest() {
+            const btn = document.getElementById('fullTestBtn');
+            const icon = document.getElementById('fullTestIcon');
+            const results = document.getElementById('full-test-results');
+            
+            btn.disabled = true;
+            icon.innerHTML = '<div class="loading"></div>';
+            results.innerHTML = '<div class="info">🔄 Executando teste completo...</div>';
+
+            const apiUrl = getApiUrl();
+            const tests = [
+                { name: 'Health Check', endpoint: '/api/health' },
+                { name: 'Settings Públicas', endpoint: '/api/settings/public' },
+                { name: 'Traduções PT-BR', endpoint: '/api/i18n?lang=pt-BR' },
+                { name: 'Lista de Personagens', endpoint: '/api/characters' },
+                { name: 'Configurações Admin', endpoint: '/api/admin/settings' }
+            ];
+
+            let allResults = [];
+
+            for (const test of tests) {
+                try {
+                    const startTime = performance.now();
+                    const headers = {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'Cache-Control': 'no-cache'
+                    };
+                    
+                    // Add admin token for admin endpoints
+                    if (test.endpoint.includes('/admin/')) {
+                        headers['x-admin-token'] = 'your_admin_token_here';
+                    }
+                    
+                    const response = await fetch(`${apiUrl}${test.endpoint}`, {
+                        method: 'GET',
+                        headers: headers
+                    });
+                    const endTime = performance.now();
+                    const duration = Math.round(endTime - startTime);
+
+                    let data;
+                    try {
+                        // Clone the response to avoid "body stream already read" error
+                        const responseClone = response.clone();
+                        data = await response.json();
+                    } catch (e) {
+                        // Use the cloned response if JSON parsing fails
+                        const responseClone = response.clone();
+                        data = await responseClone.text();
+                    }
+
+                    allResults.push({
+                        name: test.name,
+                        success: response.ok,
+                        status: response.status,
+                        duration: duration,
+                        size: JSON.stringify(data).length,
+                        data: typeof data === 'object' ? JSON.stringify(data, null, 2).substring(0, 300) : data.substring(0, 300)
+                    });
+
+                } catch (error) {
+                    allResults.push({
+                        name: test.name,
+                        success: false,
+                        error: error.message,
+                        duration: 0,
+                        size: 0
+                    });
+                }
+            }
+
+            const html = allResults.map(result => `
+                <div class="status ${result.success ? 'success' : 'error'}">
+                    <strong>${result.name}</strong><br>
+                    ${result.success ? 
+                        `✅ Status: ${result.status} | Tempo: ${result.duration}ms | Tamanho: ${result.size} bytes` :
+                        `❌ Erro: ${result.error}`
+                    }
+                    ${result.data ? `<details><summary>Dados</summary><pre>${result.data}</pre></details>` : ''}
+                </div>
+            `).join('');
+
+            results.innerHTML = html;
+            btn.disabled = false;
+            icon.innerHTML = '🚀';
+        }
+
+        // Simulação de carregamento da app
+        async function simulateAppLoad() {
+            const btn = document.getElementById('appLoadBtn');
+            const icon = document.getElementById('appLoadIcon');
+            const results = document.getElementById('app-load-results');
+            
+            btn.disabled = true;
+            icon.innerHTML = '<div class="loading"></div>';
+            results.innerHTML = '<div class="info">🔄 Simulando carregamento da aplicação...</div>';
+
+            const steps = [
+                { name: 'Carregando configurações iniciais', action: () => fetch(`${getApiUrl()}/api/settings/public`) },
+                { name: 'Carregando traduções', action: () => fetch(`${getApiUrl()}/api/i18n?lang=pt-BR`) },
+                { name: 'Carregando personagens', action: () => fetch(`${getApiUrl()}/api/characters`) },
+                { name: 'Testando WebSocket', action: () => testWebSocketConnection() },
+                { name: 'Verificando recursos estáticos', action: () => fetch('/vite.svg') }
+            ];
+
+            let stepResults = [];
+
+            for (let i = 0; i < steps.length; i++) {
+                const step = steps[i];
+                results.innerHTML = `<div class="info">🔄 ${step.name}... (${i + 1}/${steps.length})</div>`;
+                
+                try {
+                    const startTime = performance.now();
+                    const result = await step.action();
+                    const endTime = performance.now();
+                    const duration = Math.round(endTime - startTime);
+
+                    stepResults.push({
+                        name: step.name,
+                        success: true,
+                        duration: duration,
+                        status: result.status || 'WebSocket OK'
+                    });
+
+                } catch (error) {
+                    stepResults.push({
+                        name: step.name,
+                        success: false,
+                        error: error.message,
+                        duration: 0
+                    });
+                }
+            }
+
+            const html = stepResults.map(result => `
+                <div class="status ${result.success ? 'success' : 'error'}">
+                    <strong>${result.name}</strong><br>
+                    ${result.success ? 
+                        `✅ Sucesso em ${result.duration}ms` :
+                        `❌ Erro: ${result.error}`
+                    }
+                </div>
+            `).join('');
+
+            results.innerHTML = html;
+            btn.disabled = false;
+            icon.innerHTML = '⚡';
+        }
+
+        // Teste de WebSocket
+        function testWebSocketConnection() {
+            return new Promise((resolve, reject) => {
+                const wsUrl = (getApiUrl() + '/api/realtime').replace('http:', 'ws:').replace('https:', 'wss:');
+                
+                try {
+                    const ws = new WebSocket(wsUrl);
+                    let resolved = false;
+
+                    ws.onopen = () => {
+                        if (!resolved) {
+                            resolved = true;
+                            ws.close();
+                            resolve({ status: 'connected' });
+                        }
+                    };
+
+                    ws.onerror = (error) => {
+                        if (!resolved) {
+                            resolved = true;
+                            reject(new Error('WebSocket connection failed'));
+                        }
+                    };
+
+                    ws.onclose = (event) => {
+                        if (!resolved) {
+                            resolved = true;
+                            reject(new Error(`WebSocket closed: ${event.code} ${event.reason}`));
+                        }
+                    };
+
+                    // Timeout após 5 segundos
+                    setTimeout(() => {
+                        if (!resolved) {
+                            resolved = true;
+                            ws.close();
+                            reject(new Error('WebSocket connection timeout'));
+                        }
+                    }, 5000);
+
+                } catch (error) {
+                    reject(error);
+                }
+            });
+        }
+
+        // Teste de recursos críticos
+        async function testCriticalResources() {
+            const btn = document.getElementById('criticalBtn');
+            const icon = document.getElementById('criticalIcon');
+            const results = document.getElementById('critical-results');
+            
+            btn.disabled = true;
+            icon.innerHTML = '<div class="loading"></div>';
+            results.innerHTML = '<div class="info">🔄 Testando recursos críticos...</div>';
+
+            const resources = [
+                { name: 'Vite SVG', url: '/vite.svg' },
+                { name: 'Favicon', url: '/favicon.ico' },
+                { name: 'Manifest', url: '/manifest.json' },
+                { name: 'Service Worker', url: '/sw.js' },
+                { name: 'Audio Worklet', url: '/audio-worklet-processor.js' }
+            ];
+
+            let resourceResults = [];
+
+            for (const resource of resources) {
+                try {
+                    const startTime = performance.now();
+                    const response = await fetch(resource.url);
+                    const endTime = performance.now();
+                    const duration = Math.round(endTime - startTime);
+
+                    resourceResults.push({
+                        name: resource.name,
+                        url: resource.url,
+                        success: response.ok,
+                        status: response.status,
+                        duration: duration,
+                        size: response.headers.get('content-length') || 'Desconhecido'
+                    });
+
+                } catch (error) {
+                    resourceResults.push({
+                        name: resource.name,
+                        url: resource.url,
+                        success: false,
+                        error: error.message,
+                        duration: 0
+                    });
+                }
+            }
+
+            const html = resourceResults.map(result => `
+                <div class="status ${result.success ? 'success' : 'error'}">
+                    <strong>${result.name}</strong><br>
+                    URL: ${result.url}<br>
+                    ${result.success ? 
+                        `✅ Status: ${result.status} | Tempo: ${result.duration}ms | Tamanho: ${result.size} bytes` :
+                        `❌ Erro: ${result.error}`
+                    }
+                </div>
+            `).join('');
+
+            results.innerHTML = html;
+            btn.disabled = false;
+            icon.innerHTML = '🎯';
+        }
+
+        // Executar automaticamente se for ngrok
+        window.onload = () => {
+            showDeviceInfo();
+            
+            if (isNgrok()) {
+                console.log('🚀 Detectado acesso via ngrok - executando testes automáticos...');
+                setTimeout(() => {
+                    runFullTest();
+                }, 2000);
+            }
+        };
+
+        // Monitorar mudanças de conectividade
+        window.addEventListener('online', () => {
+            console.log('📶 Conexão restaurada');
+            showDeviceInfo();
+        });
+
+        window.addEventListener('offline', () => {
+            console.log('📵 Conexão perdida');
+            showDeviceInfo();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: jesus-ia
+    env: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: ADMIN_API_TOKEN
+        generateValue: true
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: VAD_THRESHOLD
+        value: "0.5"
+      - key: VAD_PREFIX_PADDING
+        value: "300"
+      - key: VAD_SILENCE_DURATION
+        value: "800"
+    disk:
+      name: jesus-ia-disk
+      mountPath: /app/data
+      sizeGB: 1
